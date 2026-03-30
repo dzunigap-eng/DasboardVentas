@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dashboard Ejecutivo de Ventas</title>
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#1a1d27;--card2:#21253a;--border:#2e3352;--accent:#4f6ef7;--accent2:#7c3aed;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--teal:#14b8a6;--text:#e2e8f0;--muted:#8b93a7;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.topbar h1{font-size:18px;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+#lastUpdated{font-size:12px;color:var(--muted);}
+.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
+.filters-bar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+.fg label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.fg select,.fg input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px;min-width:120px;cursor:pointer;outline:none;}
+.btn-sm{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;margin-top:14px;}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent);}
+.tabs{display:flex;gap:2px;padding:14px 28px 0;border-bottom:1px solid var(--border);background:var(--bg);overflow-x:auto;flex-shrink:0;}
+.tab{padding:9px 15px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;white-space:nowrap;user-select:none;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);background:var(--card);border-color:var(--border);margin-bottom:-1px;}
+.pane{padding:22px 28px;display:none;}
+.pane.active{display:block;animation:fadeIn .15s ease;}
+.krow{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:14px;margin-bottom:22px;}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:17px;position:relative;overflow:hidden;}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kcard.b::before{background:var(--accent);}.kcard.p::before{background:var(--accent2);}
+.kcard.g::before{background:var(--green);}.kcard.y::before{background:var(--yellow);}.kcard.t::before{background:var(--teal);}
+.klbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:5px;}
+.kval{font-size:22px;font-weight:800;letter-spacing:-1px;}
+.ksub{font-size:11px;color:var(--muted);margin-top:3px;}
+.badge{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:800;}
+.badge.up{background:rgba(34,197,94,.12);color:#22c55e;}.badge.dn{background:rgba(239,68,68,.12);color:#ef4444;}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.cgrid.c1{grid-template-columns:1fr;}
+.cc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.cc.s2{grid-column:span 2;}
+.ctitle{font-size:13px;font-weight:700;margin-bottom:3px;}
+.csub{font-size:11px;color:var(--muted);margin-bottom:14px;}
+.cw{position:relative;height:210px;}.cw.tall{height:290px;}
+.tw{overflow-x:auto;border-radius:8px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--card2);color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:9px 13px;text-align:right;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;}
+th:first-child,th:nth-child(2){text-align:left;}
+td{padding:8px 13px;text-align:right;border-bottom:1px solid rgba(46,51,82,.4);}
+td:first-child,td:nth-child(2){text-align:left;color:var(--text);font-weight:600;}
+tr:hover td{background:var(--card2);}
+tr:last-child td{border-bottom:none;}
+.num{font-variant-numeric:tabular-nums;}
+.stitle{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:22px 0 11px;}
+.stitle-row{display:flex;justify-content:space-between;align-items:center;margin:22px 0 11px;}
+.btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);border:none;color:#fff;padding:7px 16px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;}
+.overlay{position:fixed;inset:0;background:rgba(15,17,23,.95);z-index:999;display:none;align-items:center;justify-content:center;}
+.overlay.show{display:flex;}
+.obox{background:var(--card);border:2px dashed var(--accent);border-radius:16px;padding:44px;text-align:center;max-width:380px;}
+.obox h2{font-size:18px;margin-bottom:8px;}.obox p{color:var(--muted);font-size:12px;margin-bottom:20px;}
+.ptbl th,.ptbl td{padding:5px 7px;font-size:11px;}
+.ptbl th{font-size:9px;white-space:nowrap;}
+.ptbl .sc{position:sticky;left:0;z-index:3;background:var(--card);}
+.ptbl thead .sc{background:var(--card2);z-index:10;}
+.ptbl tfoot .sc{background:var(--card2);}
+.asec{border-radius:10px;overflow:hidden;margin-bottom:14px;}
+.asec-hdr{display:flex;align-items:center;gap:10px;padding:11px 15px;font-size:13px;font-weight:800;}
+.arow{display:grid;grid-template-columns:190px 1fr 200px;border-top:1px solid rgba(255,255,255,.07);}
+.arow:hover{background:rgba(255,255,255,.03);}
+.acat{padding:9px 13px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.adesc{padding:9px 13px;font-size:11px;line-height:1.6;color:#c8cfe0;border-left:1px solid rgba(255,255,255,.07);}
+.aimp{padding:9px 13px;font-size:11px;font-weight:700;text-align:right;border-left:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:flex-end;}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.dr{background:#ef4444;}.dy{background:#f59e0b;}.dg{background:#22c55e;}.db{background:#4f6ef7;}
+.sr{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);}
+.sy{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);}
+.sg{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);}
+.sb{background:rgba(79,110,247,.08);border:1px solid rgba(79,110,247,.25);}
+.sp{background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.25);}
+.hr{background:rgba(239,68,68,.18);color:#fca5a5;}.hy{background:rgba(245,158,11,.18);color:#fde68a;}
+.hg{background:rgba(34,197,94,.18);color:#86efac;}.hb{background:rgba(79,110,247,.18);color:#a5b4fc;}.hp{background:rgba(124,58,237,.18);color:#c4b5fd;}
+.ir{color:#f87171;}.ig{color:#4ade80;}.iy{color:#fbbf24;}.ib{color:#818cf8;}
+.pb{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:800;text-transform:uppercase;}
+.pc{background:rgba(239,68,68,.18);color:#fca5a5;}.pa{background:rgba(245,158,11,.18);color:#fde68a;}
+.pm{background:rgba(79,110,247,.18);color:#a5b4fc;}.po{background:rgba(34,197,94,.18);color:#86efac;}
+.akrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.akc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 15px;}
+@media(max-width:860px){.cgrid{grid-template-columns:1fr;}.cc.s2{grid-column:span 1;}.arow{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="uploadOverlay">
+  <div class="obox">
+    <div style="font-size:44px;margin-bottom:14px;">📊</div>
+    <h2>Cargar Datos</h2>
+    <p>Archivo Excel: DESCRIPTION, OPENDATE, Venta, numero_transacciones</p>
+    <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" style="display:none">
+    <button class="btn-accent" onclick="document.getElementById('fileIn').click()">Seleccionar Archivo</button><br>
+    <button class="btn-sm" style="margin-top:10px;" onclick="document.getElementById('uploadOverlay').classList.remove('show')">Cancelar</button>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">&#127978;</div>
+    <h1>Dashboard Ejecutivo de Ventas</h1>
+  </div>
+  <div class="topbar-right">
+    <span id="lastUpdated">Cargando...</span>
+    <button class="btn-accent" onclick="document.getElementById('uploadOverlay').classList.add('show')">&#11014; Actualizar Datos</button>
+  </div>
+</div>
+
+<div class="filters-bar">
+  <div class="fg"><label>Tipo de Tienda</label><select id="f_type" onchange="applyF()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Tienda</label><select id="f_store" onchange="applyF()"><option value="">Todas</option></select></div>
+  <div class="fg"><label>Año</label><select id="f_year" onchange="applyF()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Mes</label><select id="f_month" onchange="applyF()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>N&#176; Semana</label><select id="f_week" onchange="applyF()"><option value="">Todas</option></select></div>
+  <div class="fg"><label>Dia</label><select id="f_day" onchange="applyF()"><option value="">Todos</option></select></div>
+  <button class="btn-sm" onclick="resetF()">&#8634; Limpiar</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="goTab('resumen')">&#128202; Resumen Ejecutivo</div>
+  <div class="tab" onclick="goTab('comparativa')">&#128202; Comparativa YoY</div>
+  <div class="tab" onclick="goTab('tendencias')">&#128200; Tendencias</div>
+  <div class="tab" onclick="goTab('tiendas')">&#127978; Por Tienda</div>
+  <div class="tab" onclick="goTab('tiempo')">&#128197; Analisis Temporal</div>
+  <div class="tab" onclick="goTab('detalle')">&#128269; Detalle Diario</div>
+  <div class="tab" onclick="goTab('proyeccion')">&#128302; Proyeccion</div>
+  <div class="tab" onclick="goTab('alertas')">&#9888; Alertas Predictivas</div>
+</div>
+
+<!-- RESUMEN -->
+<div class="pane active" id="pane-resumen">
+  <div class="krow" id="kpis"></div>
+  <div class="cgrid">
+    <div class="cc s2"><div class="ctitle">Ventas por Tipo de Tienda</div><div class="csub">Distribucion del periodo</div><div class="cw"><canvas id="c_donut"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Top 10 Tiendas por Venta</div><div class="csub">Ranking acumulado</div><div class="cw tall"><canvas id="c_top10"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Ticket Promedio por Tipo</div><div class="csub">Venta / Transacciones</div><div class="cw"><canvas id="c_ticket_type"></canvas></div></div>
+  </div>
+</div>
+
+<!-- COMPARATIVA YOY -->
+<div class="pane" id="pane-comparativa">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div style="font-size:17px;font-weight:800;">&#128202; Comparativa YoY - Periodo Actual vs Ano Anterior</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px;">Basado en los filtros activos</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button onclick="setGran2('day')" id="t2g_day" class="btn-sm" style="margin-top:0;color:var(--accent);border-color:var(--accent);">Diario</button>
+      <button onclick="setGran2('week')" id="t2g_week" class="btn-sm" style="margin-top:0;">Semanal</button>
+      <button onclick="setGran2('month')" id="t2g_month" class="btn-sm" style="margin-top:0;">Mensual</button>
+    </div>
+  </div>
+  <div class="krow" id="t2-kpis"></div>
+  <div class="cgrid c1">
+    <div class="cc"><div class="ctitle">Ventas: Periodo Actual vs Ano Anterior</div><div class="cw tall"><canvas id="c_t2_s"></canvas></div></div>
+    <div class="cc"><div class="ctitle">% Crecimiento YoY por Periodo</div><div class="csub">Verde = crecimiento · Rojo = caida</div><div class="cw tall"><canvas id="c_t2_yoy"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Transacciones: Periodo Actual vs Ano Anterior</div><div class="cw tall"><canvas id="c_t2_t"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Ticket Promedio: Periodo Actual vs Ano Anterior</div><div class="cw tall"><canvas id="c_t2_tk"></canvas></div></div>
+  </div>
+  <div class="stitle">Detalle por Periodo</div>
+  <div class="tw"><table><thead><tr>
+    <th style="text-align:left;">Periodo</th><th>Ventas Actual</th><th>Ventas Ant.</th><th>Var. S/</th><th>Crec. %</th>
+    <th>Trans Actual</th><th>Trans Ant.</th><th>Var Trans %</th><th>Ticket Actual</th><th>Ticket Ant.</th><th>Var Ticket %</th>
+  </tr></thead><tbody id="t2-tbody"></tbody><tfoot id="t2-tfoot"></tfoot></table></div>
+</div>
+
+<!-- TENDENCIAS -->
+<div class="pane" id="pane-tendencias">
+  <div class="cgrid c1">
+    <div class="cc">
+      <div class="ctitle">Evolucion de Ventas</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button onclick="setGran('day')" id="tg_day" class="btn-sm" style="margin-top:0;color:var(--accent);border-color:var(--accent);">Diario</button>
+        <button onclick="setGran('week')" id="tg_week" class="btn-sm" style="margin-top:0;">Semanal</button>
+        <button onclick="setGran('month')" id="tg_month" class="btn-sm" style="margin-top:0;">Mensual</button>
+      </div>
+      <div class="cw tall"><canvas id="c_trend_s"></canvas></div>
+    </div>
+    <div class="cc"><div class="ctitle">Evolucion de Transacciones</div><div class="cw tall"><canvas id="c_trend_t"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Evolucion del Ticket Promedio</div><div class="cw tall"><canvas id="c_trend_tk"></canvas></div></div>
+  </div>
+</div>
+
+<!-- TIENDAS -->
+<div class="pane" id="pane-tiendas">
+  <div class="krow" id="store-kpis"></div>
+  <div class="cgrid">
+    <div class="cc"><div class="ctitle">Ventas Mensuales por Tipo</div><div class="csub">Apilado</div><div class="cw tall"><canvas id="c_stacked"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Transacciones por Tipo</div><div class="csub">Comparativa mensual</div><div class="cw tall"><canvas id="c_trans_type"></canvas></div></div>
+  </div>
+  <div class="stitle-row">
+    <div class="stitle">Ranking Detallado de Tiendas</div>
+    <button class="btn-green" onclick="dlRanking()">&#11015; Descargar Excel</button>
+  </div>
+  <div class="tw" style="font-size:11px;"><table style="min-width:1300px;"><thead>
+    <tr>
+      <th rowspan="2" onclick="sSort('rk')" style="vertical-align:middle;">#</th>
+      <th rowspan="2" onclick="sSort('nm')" style="text-align:left;vertical-align:middle;">Tienda</th>
+      <th rowspan="2" onclick="sSort('tp')" style="vertical-align:middle;">Tipo</th>
+      <th colspan="3" style="text-align:center;border-bottom:1px solid var(--border);color:var(--accent);">Ventas (S/)</th>
+      <th colspan="3" style="text-align:center;border-bottom:1px solid var(--border);color:#14b8a6;">Transacciones</th>
+      <th colspan="3" style="text-align:center;border-bottom:1px solid var(--border);color:#f59e0b;">Ticket Promedio</th>
+      <th colspan="3" style="text-align:center;border-bottom:1px solid var(--border);color:#a855f7;">Dias Activos</th>
+      <th rowspan="2" onclick="sSort('vd')" style="vertical-align:middle;">Venta/Dia</th>
+    </tr>
+    <tr>
+      <th onclick="sSort('v')" style="min-width:100px;">Actual</th><th style="min-width:95px;color:var(--muted);">Ano Ant.</th><th style="min-width:72px;">Var.%</th>
+      <th onclick="sSort('tr')" style="min-width:80px;">Actual</th><th style="min-width:80px;color:var(--muted);">Ano Ant.</th><th style="min-width:72px;">Var.%</th>
+      <th onclick="sSort('tk')" style="min-width:82px;">Actual</th><th style="min-width:82px;color:var(--muted);">Ano Ant.</th><th style="min-width:72px;">Var.%</th>
+      <th onclick="sSort('di')" style="min-width:65px;">Actual</th><th style="min-width:65px;color:var(--muted);">Ano Ant.</th><th style="min-width:65px;">Var.%</th>
+    </tr>
+  </thead><tbody id="store-tbody"></tbody></table></div>
+</div>
+
+<!-- TIEMPO -->
+<div class="pane" id="pane-tiempo">
+  <div class="cgrid">
+    <div class="cc"><div class="ctitle">Ventas por Dia de la Semana</div><div class="csub">Promedio acumulado</div><div class="cw"><canvas id="c_dow_s"></canvas></div></div>
+    <div class="cc"><div class="ctitle">Ticket Promedio por Dia de la Semana</div><div class="csub">Comportamiento semanal</div><div class="cw"><canvas id="c_dow_tk"></canvas></div></div>
+    <div class="cc s2"><div class="ctitle">Ventas por Mes - Comparativa Anual</div><div class="csub">Todos los anos</div><div class="cw tall"><canvas id="c_month_yr"></canvas></div></div>
+  </div>
+  <div class="stitle">Mapa de Calor - Semanas del Ano</div>
+  <div class="cc"><div id="heatmap" style="overflow-x:auto;padding-top:8px;"></div></div>
+</div>
+
+<!-- DETALLE -->
+<div class="pane" id="pane-detalle">
+  <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="fg"><label>Buscar Tienda</label><input id="det_search" type="text" placeholder="Nombre..." oninput="renderDetalle()" style="min-width:180px;"></div>
+    <div class="fg"><label>Ordenar por</label><select id="det_sort" onchange="renderDetalle()">
+      <option value="dd">Fecha (reciente)</option><option value="da">Fecha (antigua)</option>
+      <option value="vd">Venta (mayor)</option><option value="td">Trans (mayor)</option><option value="tkd">Ticket (mayor)</option>
+    </select></div>
+    <span id="det_count" style="font-size:12px;color:var(--muted);padding-bottom:5px;"></span>
+    <button class="btn-green" onclick="dlDetalle()">&#11015; Descargar Excel</button>
+  </div>
+  <div class="tw" style="font-size:11px;"><table style="min-width:1100px;"><thead><tr>
+    <th style="text-align:left;min-width:95px;">Fecha</th>
+    <th style="text-align:left;min-width:160px;">Tienda</th>
+    <th style="min-width:70px;">Tipo</th>
+    <th style="min-width:90px;">Ventas</th><th style="min-width:90px;color:#8b93a7;">Ventas Ant.</th><th style="min-width:75px;">Var.%</th>
+    <th style="min-width:75px;">Trans.</th><th style="min-width:75px;color:#8b93a7;">Trans. Ant.</th><th style="min-width:75px;">Var.%</th>
+    <th style="min-width:80px;">Ticket</th><th style="min-width:80px;color:#8b93a7;">Ticket Ant.</th><th style="min-width:75px;">Var.%</th>
+  </tr></thead><tbody id="det-tbody"></tbody></table></div>
+  <div id="det-pag" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"></div>
+</div>
+
+<!-- PROYECCION -->
+<div class="pane" id="pane-proyeccion">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div style="font-size:17px;font-weight:800;">&#128302; Proyeccion de Ventas - Siguientes 14 dias</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="proj-meta"></div>
+    </div>
+    <button class="btn-green" onclick="dlProj()">&#11015; Descargar Excel</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="fg"><label>Tipo</label><select id="pj_type" onchange="renderProj()"><option value="">Todos</option><option value="7 Sopas">7 Sopas</option><option value="La Lucha">La Lucha</option><option value="Otros">Otros</option></select></div>
+    <div class="fg"><label>Buscar</label><input id="pj_search" type="text" oninput="renderProj()" placeholder="Tienda..." style="min-width:150px;"></div>
+    <span id="pj_count" style="font-size:11px;color:var(--muted);padding-bottom:5px;"></span>
+  </div>
+  <div style="overflow-x:auto;border-radius:8px;border:1px solid var(--border);">
+    <table class="ptbl" style="min-width:2200px;"><thead id="pj-head"></thead><tbody id="pj-body"></tbody><tfoot id="pj-foot"></tfoot></table>
+  </div>
+  <div id="proj-insights" style="margin-top:18px;"></div>
+</div>
+
+<!-- ALERTAS -->
+<div class="pane" id="pane-alertas">
+  <div style="text-align:center;padding:14px 0 18px;">
+    <div style="font-size:17px;font-weight:900;">&#9888; ALERTAS Y ANALISIS PREDICTIVO - Proximos 30 Dias</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:5px;" id="al-period"></div>
+  </div>
+  <div class="akrow" id="al-kpis"></div>
+  <div id="al-body"></div>
+</div>
+
+<script>
+var rawData=[], filteredData=[], charts={};
+var gran='month', gran2='month';
+var detPage=0; var DPG=50;
+var sKey='v', sDir=-1;
+var MONTHS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+var DAYS=['Lun','Mar','Mie','Jue','Vie','Sab','Dom'];
+var CLR=['#4f6ef7','#7c3aed','#14b8a6','#f59e0b','#ef4444','#22c55e','#f97316','#06b6d4','#a855f7','#ec4899'];
+var PROJ_DATA=null, ALERTS_DATA=null;
+
+function N(v){return v==null?'--':Math.round(v).toLocaleString('es-PE');}
+function S(v){return 'S/ '+N(v);}
+function D(v){return v==null?'--':v.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function P(v,d){d=d||1;return (v>=0?'+':'')+(v*100).toFixed(d)+'%';}
+function K(v){var a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(1)+'M':a>=1e3?(v/1e3).toFixed(0)+'K':Math.round(v).toLocaleString('es-PE');}
+function getPD(ds){var d=new Date(ds+'T00:00:00');d.setFullYear(d.getFullYear()-1);return d.toISOString().slice(0,10);}
+
+function processData(d){
+  if(d&&d.stores&&Array.isArray(d.data)){
+    var stores=d.stores,types=d.types,rows=d.data;
+    return rows.map(function(r){var v=r[7],t=r[8];return{name:stores[r[0]],type:types[r[0]],date_str:r[1],year:r[2],month:r[3],day:r[4],dow:r[5],week:r[6],venta:v,trans:t,ticket:t>0?v/t:0};});
+  }
+  return d.map(function(row){
+    var ds=row['OPENDATE']||'',dt=new Date(ds);
+    var v=parseFloat(row['Venta']||0),t=parseInt(row['numero_transacciones']||0),nm=row['DESCRIPTION']||'';
+    if(isNaN(dt))return null;
+    var iso=dt.toISOString().slice(0,10);
+    function cl(n){var u=n.toUpperCase();if(u.indexOf('7 SOPAS')>=0)return '7 Sopas';if(u.indexOf('LUCHA')>=0)return 'La Lucha';return 'Otros';}
+    var wk=Math.ceil(((dt-new Date(dt.getFullYear(),0,1))/86400000+1)/7);
+    return{name:nm,type:cl(nm),date_str:iso,year:dt.getFullYear(),month:dt.getMonth()+1,day:dt.getDate(),dow:dt.getDay()==0?6:dt.getDay()-1,week:wk,venta:v,trans:t,ticket:t>0?v/t:0};
+  }).filter(Boolean);
+}
+
+function getV(id){var v=document.getElementById(id).value;return v===''?null:(isNaN(v)?v:Number(v));}
+
+function populateFilters(){
+  function opts(id,vals,labFn){
+    var el=document.getElementById(id),cur=el.value;
+    el.innerHTML='<option value="">Todos/Todas</option>'+vals.map(function(v){return '<option value="'+v+'"'+(v==cur?' selected':'')+'>'+labFn(v)+'</option>';}).join('');
+  }
+  opts('f_type',[...new Set(rawData.map(function(r){return r.type;}))].sort(),function(v){return v;});
+  opts('f_store',[...new Set(rawData.map(function(r){return r.name;}))].sort(),function(v){return v;});
+  opts('f_year',[...new Set(rawData.map(function(r){return r.year;}))].sort(),function(v){return v;});
+  opts('f_month',[...new Set(rawData.map(function(r){return r.month;}))].sort(function(a,b){return a-b;}),function(v){return MONTHS[v-1];});
+  opts('f_week',[...new Set(rawData.map(function(r){return r.week;}))].sort(function(a,b){return a-b;}),function(v){return 'Semana '+v;});
+  opts('f_day',[...new Set(rawData.map(function(r){return r.day;}))].sort(function(a,b){return a-b;}),function(v){return v;});
+}
+
+// Cache for prior year data (expensive to compute)
+var _priorCache=null, _priorCacheKey='';
+
+var _priorCache=null;
+function applyF(){
+  _priorCache=null;
+  window._priorMap=null;
+  var fTp=getV('f_type'),fSt=getV('f_store'),fYr=getV('f_year'),fMo=getV('f_month'),fWk=getV('f_week'),fDy=getV('f_day');
+  filteredData=rawData.filter(function(r){
+    if(fTp&&r.type!==fTp)return false;
+    if(fSt&&r.name!==fSt)return false;
+    if(fYr&&r.year!==fYr)return false;
+    if(fMo&&r.month!==fMo)return false;
+    if(fWk&&r.week!==fWk)return false;
+    if(fDy&&r.day!==fDy)return false;
+    return true;
+  });
+  _priorCache=null; // invalidate cache on filter change
+  if(fTp){
+    var stores=[...new Set(rawData.filter(function(r){return r.type===fTp;}).map(function(r){return r.name;}))].sort();
+    var el=document.getElementById('f_store');
+    var cur=el.value;
+    el.innerHTML='<option value="">Todas</option>'+stores.map(function(s){return '<option value="'+s+'"'+(s===cur?' selected':'')+'>'+s+'</option>';}).join('');
+  }
+  renderPane(currentPane);
+}
+function resetF(){['f_type','f_store','f_year','f_month','f_week','f_day'].forEach(function(id){document.getElementById(id).value='';});populateFilters();applyF();}
+
+var currentPane='resumen';
+function goTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('active');});
+  var panes=['resumen','comparativa','tendencias','tiendas','tiempo','detalle','proyeccion','alertas'];
+  var idx=panes.indexOf(name);
+  if(idx>=0)document.querySelectorAll('.tab')[idx].classList.add('active');
+  var pane=document.getElementById('pane-'+name);
+  if(pane)pane.classList.add('active');
+  currentPane=name;
+  renderPane(name);
+}
+function renderPane(name){
+  if(!filteredData.length)return;
+  if(name==='resumen'){renderKPIs();renderResumen();}
+  else if(name==='comparativa'){renderComp();}
+  else if(name==='tendencias'){renderTend();}
+  else if(name==='tiendas'){renderTiendas();}
+  else if(name==='tiempo'){renderTiempo();}
+  else if(name==='detalle'){detPage=0;renderDetalle();}
+  else if(name==='proyeccion'){renderProj();}
+  else if(name==='alertas'){renderAlertas();}
+}
+
+function getPrior(){
+  if(_priorCache)return _priorCache;
+  var fTp=getV('f_type'),fSt=getV('f_store'),fYr=getV('f_year'),fMo=getV('f_month'),fWk=getV('f_week'),fDy=getV('f_day');
+  _priorCache=rawData.filter(function(r){
+    if(fTp&&r.type!==fTp)return false;
+    if(fSt&&r.name!==fSt)return false;
+    if(fMo&&r.month!==fMo)return false;
+    if(fWk&&r.week!==fWk)return false;
+    if(fDy&&r.day!==fDy)return false;
+    if(fYr)return r.year===fYr-1;
+    var ay=new Set(filteredData.map(function(x){return x.year;}));
+    return ay.has(r.year+1);
+  });
+  return _priorCache;
+}
+
+function mkBadge(cur,prior,lbl){
+  if(!prior)return '<div style="font-size:10px;color:var(--muted);margin-top:5px;">Sin dato ano ant.</div>';
+  var pct=(cur/prior-1)*100,cls=pct>=0?'up':'dn',arr=pct>=0?'&#9650;':'&#9660;';
+  return '<div class="badge '+cls+'">'+arr+' '+(pct>=0?'+':'')+pct.toFixed(1)+'%</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">'+lbl+'</div>';
+}
+
+function renderKPIs(){
+  var tv=filteredData.reduce(function(s,r){return s+r.venta;},0);
+  var tt=filteredData.reduce(function(s,r){return s+r.trans;},0);
+  var tk=tt>0?tv/tt:0;
+  var di=new Set(filteredData.map(function(r){return r.date_str;})).size;
+  var st=new Set(filteredData.map(function(r){return r.name;})).size;
+  var vd=di>0?tv/di:0;
+  var prior=getPrior();
+  var pv=prior.reduce(function(s,r){return s+r.venta;},0);
+  var pt=prior.reduce(function(s,r){return s+r.trans;},0);
+  var ptk=pt>0?pv/pt:0;
+  var pd=new Set(prior.map(function(r){return r.date_str;})).size;
+  var pvd=pd>0?pv/pd:0;
+  var fYr=getV('f_year'),fMo=getV('f_month'),fWk=getV('f_week');
+  var cmpLbl='vs ano ant.';
+  if(fYr&&fMo)cmpLbl='vs '+MONTHS[fMo-1]+' '+(fYr-1);
+  else if(fYr&&fWk)cmpLbl='vs Sem.'+fWk+' '+(fYr-1);
+  else if(fYr)cmpLbl='vs '+(fYr-1);
+  document.getElementById('kpis').innerHTML=
+    '<div class="kcard b"><div class="klbl">Ventas Totales</div><div class="kval">S/ '+N(tv)+'</div><div class="ksub">'+di+' dias activos</div>'+mkBadge(tv,pv,cmpLbl)+'</div>'+
+    '<div class="kcard p"><div class="klbl">Transacciones</div><div class="kval">'+N(tt)+'</div><div class="ksub">'+N(Math.round(tt/Math.max(1,di)))+' / dia</div>'+mkBadge(tt,pt,cmpLbl)+'</div>'+
+    '<div class="kcard t"><div class="klbl">Ticket Promedio</div><div class="kval">S/ '+D(tk)+'</div><div class="ksub">Venta / Transaccion</div>'+mkBadge(tk,ptk,cmpLbl)+'</div>'+
+    '<div class="kcard g"><div class="klbl">Venta / Dia</div><div class="kval">S/ '+N(vd)+'</div><div class="ksub">Promedio diario</div>'+mkBadge(vd,pvd,cmpLbl)+'</div>'+
+    '<div class="kcard y"><div class="klbl">Tiendas Activas</div><div class="kval">'+st+'</div><div class="ksub">Periodo seleccionado</div></div>';
+}
+
+function mkC(id,type,labels,datasets,opts){
+  opts=opts||{};
+  if(charts[id])charts[id].destroy();
+  var ctx=document.getElementById(id);if(!ctx)return;
+  var isH=opts.horizontal;
+  var dlP={id:'dl_'+id,afterDatasetsDraw:function(chart){
+    var c2=chart.ctx;
+    chart.data.datasets.forEach(function(ds,di){
+      var meta=chart.getDatasetMeta(di);if(meta.hidden)return;
+      meta.data.forEach(function(el,i){
+        var v=ds.data[i];if(!v&&v!==0)return;
+        var lbl=K(v);if(!lbl)return;
+        var pos=el.tooltipPosition?el.tooltipPosition():{x:el.x,y:el.y};
+        c2.save();c2.font='bold 9px Segoe UI,sans-serif';c2.fillStyle='rgba(226,232,240,.8)';
+        if(isH){c2.textAlign='left';c2.textBaseline='middle';c2.fillText(lbl,pos.x+3,pos.y);}
+        else{c2.textAlign='center';c2.textBaseline='bottom';c2.fillText(lbl,pos.x,pos.y-3);}
+        c2.restore();
+      });
+    });
+  }};
+  var isDl=type!=='doughnut'&&type!=='pie';
+  charts[id]=new Chart(ctx.getContext('2d'),{
+    type:type,data:{labels:labels,datasets:datasets},
+    plugins:isDl?[dlP]:[],
+    options:{
+      indexAxis:isH?'y':'x',responsive:true,maintainAspectRatio:false,
+      layout:{padding:{top:isDl?18:0}},
+      plugins:{
+        legend:{display:opts.legend||false,labels:{color:'#8b93a7',font:{size:11}}},
+        tooltip:{callbacks:{label:function(c){var v=c.parsed[isH?'x':'y']!=null?c.parsed[isH?'x':'y']:c.parsed;return ' S/ '+Math.round(v).toLocaleString('es-PE');}}}
+      },
+      scales:type==='doughnut'||type==='pie'?{}:{
+        x:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',maxRotation:45,font:{size:10},callback:isH?function(v){return K(v);}:undefined}},
+        y:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',font:{size:10},callback:!isH?function(v){return K(v);}:undefined}}
+      }
+    }
+  });
+}
+
+function renderResumen(){
+  var byType={};
+  filteredData.forEach(function(r){if(!byType[r.type])byType[r.type]={v:0,t:0};byType[r.type].v+=r.venta;byType[r.type].t+=r.trans;});
+  var tkeys=Object.keys(byType);
+  mkC('c_donut','doughnut',tkeys,[{data:tkeys.map(function(k){return byType[k].v;}),backgroundColor:CLR.map(function(c){return c+'cc';}),borderColor:'#1a1d27',borderWidth:2}],{legend:true});
+  var byStore={};
+  filteredData.forEach(function(r){if(!byStore[r.name])byStore[r.name]=0;byStore[r.name]+=r.venta;});
+  var top10=Object.entries(byStore).sort(function(a,b){return b[1]-a[1];}).slice(0,10);
+  mkC('c_top10','bar',top10.map(function(e){return e[0].replace('7 Sopas ','').replace('Lucha ','');}),
+    [{label:'Ventas',data:top10.map(function(e){return e[1];}),backgroundColor:CLR[0]+'cc',borderColor:CLR[0],borderWidth:1}],{horizontal:true});
+  mkC('c_ticket_type','bar',tkeys,
+    [{label:'Ticket',data:tkeys.map(function(k){return byType[k].t>0?byType[k].v/byType[k].t:0;}),backgroundColor:CLR.map(function(c){return c+'cc';}),borderColor:CLR,borderWidth:1}]);
+}
+
+function setGran(g){
+  gran=g;
+  ['day','week','month'].forEach(function(x){var b=document.getElementById('tg_'+x);if(b){b.style.color='var(--muted)';b.style.borderColor='var(--border)';}});
+  var ab=document.getElementById('tg_'+g);if(ab){ab.style.color='var(--accent)';ab.style.borderColor='var(--accent)';}
+  renderTend();
+}
+function gKey(r){
+  if(gran==='month')return r.year+'-'+String(r.month).padStart(2,'0');
+  if(gran==='week')return r.year+'-W'+String(r.week).padStart(2,'0');
+  return r.date_str;
+}
+function renderTend(){
+  var g={};
+  filteredData.forEach(function(r){var k=gKey(r);if(!g[k])g[k]={v:0,t:0};g[k].v+=r.venta;g[k].t+=r.trans;});
+  var keys=Object.keys(g).sort();
+  mkC('c_trend_s','line',keys,[{label:'Ventas',data:keys.map(function(k){return g[k].v;}),borderColor:CLR[0],backgroundColor:CLR[0]+'22',fill:true,tension:.35,pointRadius:keys.length>60?0:2,borderWidth:2}]);
+  mkC('c_trend_t','line',keys,[{label:'Trans',data:keys.map(function(k){return g[k].t;}),borderColor:CLR[2],backgroundColor:CLR[2]+'22',fill:true,tension:.35,pointRadius:keys.length>60?0:2,borderWidth:2}]);
+  mkC('c_trend_tk','line',keys,[{label:'Ticket',data:keys.map(function(k){return g[k].t>0?g[k].v/g[k].t:0;}),borderColor:CLR[3],backgroundColor:CLR[3]+'22',fill:false,tension:.35,pointRadius:keys.length>60?0:2,borderWidth:2}]);
+}
+
+function sSort(k){if(sKey===k)sDir*=-1;else{sKey=k;sDir=-1;}renderTiendas();}
+function renderTiendas(){
+  var bs={};
+  filteredData.forEach(function(r){
+    if(!bs[r.name])bs[r.name]={nm:r.name,tp:r.type,v:0,tr:0,di:new Set()};
+    bs[r.name].v+=r.venta;bs[r.name].tr+=r.trans;bs[r.name].di.add(r.date_str);
+  });
+  var bsP={},bsPDi={};
+  getPrior().forEach(function(r){
+    if(!bsP[r.name])bsP[r.name]={v:0,tr:0};
+    bsP[r.name].v+=r.venta;bsP[r.name].tr+=r.trans;
+    if(!bsPDi[r.name])bsPDi[r.name]=new Set();
+    bsPDi[r.name].add(r.date_str);
+  });
+  var km={nm:'nm',tp:'tp',v:'v',tr:'tr',tk:'tk',di:'di',vd:'vd',rk:'v'};
+  var arr=Object.values(bs).map(function(s){
+    var di=s.di.size,tk=s.tr>0?s.v/s.tr:0;
+    return{nm:s.nm,tp:s.tp,v:s.v,tr:s.tr,tk:tk,di:di,vd:di>0?s.v/di:0};
+  });
+  arr.sort(function(a,b){return (b[km[sKey]||'v']-a[km[sKey]||'v'])*sDir;});
+  var maxV=Math.max.apply(null,arr.map(function(s){return s.v;}));
+  var tv=arr.reduce(function(s,r){return s+r.v;},0),tt=arr.reduce(function(s,r){return s+r.tr;},0);
+  var best=arr[0]||{};
+  document.getElementById('store-kpis').innerHTML=
+    '<div class="kcard b"><div class="klbl">Tiendas</div><div class="kval">'+arr.length+'</div></div>'+
+    '<div class="kcard g"><div class="klbl">Mejor Tienda</div><div class="kval" style="font-size:14px;">'+(best.nm||'--')+'</div><div class="ksub">'+S(best.v||0)+'</div></div>'+
+    '<div class="kcard y"><div class="klbl">Mayor Ticket</div><div class="kval" style="font-size:18px;">S/ '+D(arr.length?Math.max.apply(null,arr.map(function(s){return s.tk;})):0)+'</div></div>'+
+    '<div class="kcard t"><div class="klbl">Venta Prom/Tienda</div><div class="kval" style="font-size:18px;">'+S(arr.length?tv/arr.length:0)+'</div></div>';
+
+  function pB(cur,prior){
+    if(!prior||prior===0)return '<td style="color:var(--muted);">--</td>';
+    var p=(cur/prior-1)*100,c=p>=0?'var(--green)':'var(--red)';
+    return '<td style="color:'+c+';font-weight:700;">'+(p>=0?'+':'')+p.toFixed(1)+'%</td>';
+  }
+  function aT(v,fmt){
+    if(v===null||v===undefined)return '<td style="color:var(--muted);">--</td>';
+    return '<td class="num" style="color:var(--muted);">'+fmt(v)+'</td>';
+  }
+
+  document.getElementById('store-tbody').innerHTML=arr.map(function(s,i){
+    var bw=Math.round(s.v/maxV*60);
+    var rk=i<3?'<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:'+(i===0?'var(--yellow)':i===1?'var(--muted)':'#cd7f32')+';color:#fff;font-size:10px;font-weight:800;text-align:center;line-height:22px;margin-right:6px;">'+(i+1)+'</span>':'<span style="color:var(--muted);font-size:11px;margin-right:6px;">'+(i+1)+'</span>';
+    var pr=bsP[s.nm]||null;
+    var pdi=bsPDi[s.nm]?bsPDi[s.nm].size:null;
+    var pv=pr?pr.v:null,ptr=pr?pr.tr:null;
+    var ptk=(pv!==null&&ptr>0)?pv/ptr:null;
+    return '<tr>'+
+      '<td>'+rk+'</td>'+
+      '<td style="font-weight:700;">'+s.nm+'</td>'+
+      '<td><span style="background:rgba(79,110,247,.12);color:var(--accent);padding:1px 6px;border-radius:20px;font-size:9px;font-weight:700;">'+s.tp+'</span></td>'+
+      '<td class="num"><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;"><span style="display:inline-block;width:'+bw+'px;height:5px;border-radius:3px;background:var(--accent);opacity:.6;"></span>'+S(s.v)+'</div></td>'+
+      aT(pv,S)+pB(s.v,pv)+
+      '<td class="num">'+N(s.tr)+'</td>'+aT(ptr,N)+pB(s.tr,ptr)+
+      '<td class="num">S/ '+D(s.tk)+'</td>'+aT(ptk,function(v){return 'S/ '+D(v);})+pB(s.tk,ptk)+
+      '<td class="num">'+s.di+'</td>'+aT(pdi,function(v){return v;})+pB(s.di,pdi)+
+      '<td class="num">'+S(s.vd)+'</td>'+
+    '</tr>';
+  }).join('');
+
+  var mByType={},tByType={};
+  filteredData.forEach(function(r){
+    var k=r.year+'-'+String(r.month).padStart(2,'0');
+    if(!mByType[k])mByType[k]={};
+    if(!mByType[k][r.type])mByType[k][r.type]=0;
+    mByType[k][r.type]+=r.venta;
+    if(!tByType[k])tByType[k]={};
+    if(!tByType[k][r.type])tByType[k][r.type]=0;
+    tByType[k][r.type]+=r.trans;
+  });
+  var mkeys=Object.keys(mByType).sort();
+  var tkeys=[...new Set(filteredData.map(function(r){return r.type;}))];
+  var stackOpts={responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},plugins:{legend:{display:true,labels:{color:'#8b93a7'}}},scales:{x:{stacked:true,grid:{color:'#2e3352'},ticks:{color:'#8b93a7',maxRotation:45,font:{size:10}}},y:{stacked:true,grid:{color:'#2e3352'},ticks:{color:'#8b93a7',callback:function(v){return K(v);}}}}};
+  if(charts['c_stacked'])charts['c_stacked'].destroy();
+  charts['c_stacked']=new Chart(document.getElementById('c_stacked').getContext('2d'),{type:'bar',data:{labels:mkeys,datasets:tkeys.map(function(tp,i){return{label:tp,data:mkeys.map(function(k){return mByType[k][tp]||0;}),backgroundColor:CLR[i]+'cc',stack:'s'};})},options:stackOpts});
+  if(charts['c_trans_type'])charts['c_trans_type'].destroy();
+  charts['c_trans_type']=new Chart(document.getElementById('c_trans_type').getContext('2d'),{type:'bar',data:{labels:mkeys,datasets:tkeys.map(function(tp,i){return{label:tp,data:mkeys.map(function(k){return tByType[k]&&tByType[k][tp]||0;}),backgroundColor:CLR[i]+'cc',stack:'s'};})},options:stackOpts});
+}
+
+function renderTiempo(){
+  var dow=Array(7).fill(0).map(function(){return{v:0,t:0,n:0};});
+  filteredData.forEach(function(r){dow[r.dow].v+=r.venta;dow[r.dow].t+=r.trans;dow[r.dow].n++;});
+  mkC('c_dow_s','bar',DAYS,[{label:'Venta',data:dow.map(function(d){return d.n>0?d.v/d.n:0;}),backgroundColor:CLR[0]+'cc',borderColor:CLR[0],borderWidth:1}]);
+  mkC('c_dow_tk','bar',DAYS,[{label:'Ticket',data:dow.map(function(d){return d.t>0?d.v/d.t:0;}),backgroundColor:CLR[3]+'cc',borderColor:CLR[3],borderWidth:1}]);
+  var mby={};
+  filteredData.forEach(function(r){if(!mby[r.year])mby[r.year]=Array(12).fill(0);mby[r.year][r.month-1]+=r.venta;});
+  var years=Object.keys(mby).sort();
+  if(charts['c_month_yr'])charts['c_month_yr'].destroy();
+  var mP={id:'mp',afterDatasetsDraw:function(chart){var c2=chart.ctx;chart.data.datasets.forEach(function(ds,di){var meta=chart.getDatasetMeta(di);if(meta.hidden)return;meta.data.forEach(function(el,i){var v=ds.data[i];if(!v)return;var lbl=K(v);var pos=el.tooltipPosition?el.tooltipPosition():{x:el.x,y:el.y};c2.save();c2.font='bold 8px Segoe UI,sans-serif';c2.fillStyle='rgba(226,232,240,.8)';c2.textAlign='center';c2.textBaseline='bottom';c2.fillText(lbl,pos.x,pos.y-2);c2.restore();});});}};
+  charts['c_month_yr']=new Chart(document.getElementById('c_month_yr').getContext('2d'),{type:'bar',plugins:[mP],data:{labels:MONTHS,datasets:years.map(function(y,i){return{label:y,data:mby[y],backgroundColor:CLR[i]+'cc',borderColor:CLR[i],borderWidth:1};})},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},plugins:{legend:{display:true,labels:{color:'#8b93a7'}}},scales:{x:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7'}},y:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',callback:function(v){return K(v);}}}}}});
+  var wkData={};
+  filteredData.forEach(function(r){var k=r.year+'-W'+String(r.week).padStart(2,'0');if(!wkData[k])wkData[k]=0;wkData[k]+=r.venta;});
+  var vals=Object.values(wkData),maxV=Math.max.apply(null,vals),minV=Math.min.apply(null,vals);
+  var uYears=[...new Set(filteredData.map(function(r){return r.year;}))].sort();
+  var hmHtml='';
+  uYears.forEach(function(yr){
+    var wks=[...new Set(filteredData.filter(function(r){return r.year===yr;}).map(function(r){return r.week;}))].sort(function(a,b){return a-b;});
+    hmHtml+='<div style="margin-bottom:14px;"><div style="font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:700;">'+yr+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;">';
+    wks.forEach(function(wk){
+      var k=yr+'-W'+String(wk).padStart(2,'0');var v=wkData[k]||0;
+      var t=maxV>minV?(v-minV)/(maxV-minV):0;
+      var r2=Math.round(79+t*(255-79)),g2=110,b2=Math.round(247+t*(79-247));
+      hmHtml+='<div title="Semana '+wk+': S/ '+N(v)+'" style="width:26px;height:26px;background:rgb('+r2+','+g2+','+b2+');border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:rgba(255,255,255,.7);">'+wk+'</div>';
+    });
+    hmHtml+='</div></div>';
+  });
+  document.getElementById('heatmap').innerHTML=hmHtml;
+}
+
+function renderDetalle(){
+  var search=(document.getElementById('det_search').value||'').toLowerCase();
+  var sort=document.getElementById('det_sort').value;
+  var data=filteredData.filter(function(r){return !search||r.name.toLowerCase().indexOf(search)>=0;});
+  if(sort==='dd')data.sort(function(a,b){return b.date_str.localeCompare(a.date_str);});
+  else if(sort==='da')data.sort(function(a,b){return a.date_str.localeCompare(b.date_str);});
+  else if(sort==='vd')data.sort(function(a,b){return b.venta-a.venta;});
+  else if(sort==='td')data.sort(function(a,b){return b.trans-a.trans;});
+  else if(sort==='tkd')data.sort(function(a,b){return b.ticket-a.ticket;});
+  var total=Math.ceil(data.length/DPG);
+  document.getElementById('det_count').textContent=N(data.length)+' registros';
+  if(!window._priorMap){
+    window._priorMap={};
+    rawData.forEach(function(r){window._priorMap[r.name+'|'+r.date_str]=r;});
+  }
+  var priorMap=window._priorMap;
+  var page=data.slice(detPage*DPG,(detPage+1)*DPG);
+  document.getElementById('det-tbody').innerHTML=page.map(function(r){
+    var pd=getPD(r.date_str),pr=priorMap[r.name+'|'+pd];
+    var pv=pr?pr.venta:null,pt=pr?pr.trans:null,ptk=pr?pr.ticket:null;
+    var yV=pv>0?(r.venta/pv-1):null,yT=pt>0?(r.trans/pt-1):null,yTk=ptk>0?(r.ticket/ptk-1):null;
+    function pct(v){if(v===null)return '<td style="color:var(--muted);">--</td>';var c=v>=0?'var(--green)':'var(--red)';return '<td style="color:'+c+';font-weight:700;">'+(v>=0?'+':'')+P(v)+'</td>';}
+    function ant(v,fmt){if(v===null)return '<td style="color:var(--muted);">--</td>';return '<td class="num" style="color:var(--muted);">'+fmt(v)+'</td>';}
+    return '<tr>'+
+      '<td>'+r.date_str+'</td><td style="font-weight:600;">'+r.name+'</td>'+
+      '<td><span style="background:rgba(79,110,247,.1);color:var(--accent);padding:1px 6px;border-radius:20px;font-size:9px;">'+r.type+'</span></td>'+
+      '<td class="num">'+S(r.venta)+'</td>'+ant(pv,S)+pct(yV)+
+      '<td class="num">'+N(r.trans)+'</td>'+ant(pt,N)+pct(yT)+
+      '<td class="num">S/ '+D(r.ticket)+'</td>'+ant(ptk,function(v){return 'S/ '+D(v);})+pct(yTk)+
+    '</tr>';
+  }).join('');
+  var pag='';
+  if(total>1){
+    if(detPage>0)pag+='<button class="btn-sm" style="margin-top:0;" onclick="goDP('+(detPage-1)+')">&#8249; Ant</button>';
+    var st=Math.max(0,detPage-2),en=Math.min(total-1,detPage+2);
+    for(var i=st;i<=en;i++)pag+='<button class="btn-sm" style="margin-top:0;'+(i===detPage?'color:var(--accent);border-color:var(--accent);':'')+'" onclick="goDP('+i+')">'+(i+1)+'</button>';
+    if(detPage<total-1)pag+='<button class="btn-sm" style="margin-top:0;" onclick="goDP('+(detPage+1)+')">Sig &#8250;</button>';
+  }
+  document.getElementById('det-pag').innerHTML=pag;
+}
+function goDP(p){detPage=p;renderDetalle();}
+
+function calcProj(){
+  // --- Step 1: Find last date in rawData ---
+  if(!rawData.length) return null;
+  var lastDate = rawData.reduce(function(mx,r){ return r.date_str>mx?r.date_str:mx; }, '');
+  
+  // --- Step 2: Build 14 projection dates (day+1 to day+14) ---
+  function addDays(ds, n){
+    var d=new Date(ds+'T00:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10);
+  }
+  var projDates=[], ss25Dates=[];
+  for(var i=1;i<=14;i++){
+    var d26=addDays(lastDate,i);
+    var d25=new Date(d26+'T00:00:00'); d25.setFullYear(d25.getFullYear()-1);
+    projDates.push(d26);
+    ss25Dates.push(d25.toISOString().slice(0,10));
+  }
+
+  // --- Step 3: Last 30 days YoY per store ---
+  var w26end = lastDate;
+  var w26startD = new Date(lastDate+'T00:00:00'); w26startD.setDate(w26startD.getDate()-29);
+  var w26start = w26startD.toISOString().slice(0,10);
+  var w25startD = new Date(w26start+'T00:00:00'); w25startD.setFullYear(w25startD.getFullYear()-1);
+  var w25start = w25startD.toISOString().slice(0,10);
+  var w25end = new Date(lastDate+'T00:00:00'); w25end.setFullYear(w25end.getFullYear()-1);
+  var w25endStr = w25end.toISOString().slice(0,10);
+
+  var d26map={}, d25map={};
+  rawData.forEach(function(r){
+    if(r.date_str>=w26start && r.date_str<=w26end){
+      if(!d26map[r.name]) d26map[r.name]={v:0,n:0};
+      d26map[r.name].v+=r.venta; d26map[r.name].n++;
+    }
+    if(r.date_str>=w25start && r.date_str<=w25endStr){
+      if(!d25map[r.name]) d25map[r.name]={v:0,n:0};
+      d25map[r.name].v+=r.venta; d25map[r.name].n++;
+    }
+  });
+
+  // --- Step 4: SS 2025 data per store per projected date ---
+  var ss25lookup={};
+  rawData.forEach(function(r){
+    ss25Dates.forEach(function(sd){
+      if(r.date_str===sd){
+        if(!ss25lookup[r.name]) ss25lookup[r.name]={};
+        if(!ss25lookup[r.name][sd]) ss25lookup[r.name][sd]=0;
+        ss25lookup[r.name][sd]+=r.venta;
+      }
+    });
+  });
+
+  // --- Step 5: Build summary per store ---
+  var stores=[...new Set(rawData.map(function(r){return r.name;}))].sort();
+  var summary=[];
+  stores.forEach(function(store){
+    var type=rawData.find(function(r){return r.name===store;}).type;
+    var p26=d26map[store]||{v:0,n:0};
+    var p25=d25map[store]||{v:0,n:0};
+    var prom26=p26.n>0?p26.v/p26.n:0;
+    var prom25=p25.n>0?p25.v/p25.n:0;
+    var yoy=prom25>0?(prom26/prom25-1):(prom26>0?1:0);
+
+    // Get SS2025 per day with fallback to monthly average
+    var ss25byStore=ss25lookup[store]||{};
+    var ss25days=Object.keys(ss25byStore).length;
+    var ss25total=Object.values(ss25byStore).reduce(function(a,b){return a+b;},0);
+    var fallbackDay=prom25>0?prom25:0;
+    if(ss25days>0) fallbackDay=ss25total/ss25days;
+
+    var daily=[], realSS25=0;
+    ss25Dates.forEach(function(sd,i){
+      var ssVal=ss25byStore[sd]!==undefined?ss25byStore[sd]:fallbackDay;
+      realSS25+=ssVal;
+      daily.push({date_2025:sd, date_2026:projDates[i], ss2025:ssVal, proj2026:ssVal*(1+yoy), fallback:ss25byStore[sd]===undefined});
+    });
+
+    var proySS26=realSS25*(1+yoy);
+    summary.push({
+      store:store, type:type,
+      prom_30d_25:prom25, prom_30d_26:prom26, yoy:yoy,
+      real_ss25:realSS25, proy_ss26:proySS26,
+      var_soles:proySS26-realSS25,
+      prom_diario_ss:proySS26/14,
+      daily:daily, ss_flag:ss25days<14
+    });
+  });
+
+  return {
+    last_date:lastDate, proj_dates:projDates, ss25_dates:ss25Dates,
+    window_2026_start:w26start, window_2026_end:w26end,
+    window_2025_start:w25start, window_2025_end:w25endStr,
+    summary:summary
+  };
+}
+
+function renderProj(){
+  if(!rawData.length) return;
+  
+  // Recalculate every time from current rawData
+  var M = calcProj();
+  if(!M) return;
+
+  var el=document.getElementById('proj-meta');
+  if(el)el.innerHTML='Ultimo dato: <strong>'+M.last_date+'</strong> &#8594; Proyeccion: <strong>'+M.proj_dates[0]+' al '+M.proj_dates[13]+'</strong> | Metodologia: SS mismo periodo ano anterior x (1 + YoY ultimos 30 dias)';
+  
+  var typeF=(document.getElementById('pj_type')||{}).value||'';
+  var searchF=((document.getElementById('pj_search')||{}).value||'').toLowerCase();
+  var rows=M.summary.filter(function(r){
+    if(typeF&&r.type!==typeF)return false;
+    if(searchF&&r.store.toLowerCase().indexOf(searchF)===-1)return false;
+    return true;
+  });
+  var cntEl=document.getElementById('pj_count');if(cntEl)cntEl.textContent=rows.length+' tiendas';
+  var dates=M.proj_dates, ss=M.ss25_dates;
+  var dayN=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+  var monA=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  function dn(ds){return dayN[new Date(ds+'T00:00:00').getDay()];}
+  function sd(ds){var d=new Date(ds+'T00:00:00');return monA[d.getMonth()]+' '+d.getDate();}
+  function isWE(ds){var w=new Date(ds+'T00:00:00').getDay();return w===0||w===6;}
+  function isHL(ds){
+    // Dynamic: Semana Santa or national holidays - check if weekend
+    var d=new Date(ds+'T00:00:00');
+    // Fixed Peruvian holidays: Jan 1, May 1, Jul 28-29, Aug 30, Oct 8, Nov 1, Dec 8, Dec 25
+    var mmdd=(d.getMonth()+1)*100+d.getDate();
+    return [101,501,728,729,830,1008,1101,1208,1225].indexOf(mmdd)>=0;
+  }
+  function cbg(ds){if(isHL(ds))return 'background:rgba(239,68,68,.13);';if(isWE(ds))return 'background:rgba(245,158,11,.09);';return '';}
+  
+  var th='<tr><th class="sc" style="text-align:left;min-width:155px;">Tienda</th><th style="min-width:60px;">Tipo</th>'+
+    '<th style="min-width:80px;">Prom.D Ant.</th><th style="min-width:80px;">Prom.D Act.</th>'+
+    '<th style="min-width:72px;">YoY 30d</th><th style="min-width:90px;">SS Ant. (S/)</th>'+
+    '<th style="min-width:90px;">Proy. (S/)</th><th style="min-width:75px;">Var. S/</th>'+
+    '<th style="min-width:80px;background:rgba(79,110,247,.08);">Prom.D SS</th>';
+  dates.forEach(function(d,i){
+    th+='<th style="min-width:82px;'+cbg(d)+'"><div>'+dn(d)+' '+sd(d)+(isHL(d)?'*':'')+'</div>'+
+      '<div style="color:var(--muted);font-size:8px;">SS:'+sd(ss[i])+'</div></th>';
+  });
+  th+='</tr>';
+  document.getElementById('pj-head').innerHTML=th;
+
+  var tp25=0,tp26=0,tSS25=0,tSS26=0,totD=Array(14).fill(0);
+  var body='';
+  rows.forEach(function(r){
+    tp25+=r.prom_30d_25||0;tp26+=r.prom_30d_26||0;tSS25+=r.real_ss25||0;tSS26+=r.proy_ss26||0;
+    var yc=r.yoy>=0?'var(--green)':'var(--red)';
+    var fl=r.ss_flag?'<sup style="color:var(--yellow);font-size:8px;" title="Dias SS incompletos, se uso promedio">~</sup>':'';
+    var tr='<tr>'+
+      '<td class="sc" style="text-align:left;font-weight:700;font-size:11px;">'+r.store+fl+'</td>'+
+      '<td><span style="background:rgba(79,110,247,.12);color:var(--accent);padding:1px 6px;border-radius:20px;font-size:9px;font-weight:700;">'+r.type+'</span></td>'+
+      '<td class="num">'+N(r.prom_30d_25)+'</td>'+
+      '<td class="num">'+N(r.prom_30d_26)+'</td>'+
+      '<td style="color:'+yc+';font-weight:700;">'+(r.yoy>=0?'+':'')+(r.yoy*100).toFixed(1)+'%</td>'+
+      '<td class="num">'+N(r.real_ss25)+'</td>'+
+      '<td class="num" style="font-weight:700;">'+N(r.proy_ss26)+'</td>'+
+      '<td class="num" style="color:'+yc+';font-weight:700;">'+(r.var_soles>=0?'+':'')+N(r.var_soles)+'</td>'+
+      '<td class="num" style="background:rgba(79,110,247,.06);font-weight:700;">'+N(r.prom_diario_ss)+'</td>';
+    r.daily.forEach(function(dd,i){
+      totD[i]+=dd.proj2026||0;
+      tr+='<td class="num" style="'+cbg(dd.date_2026)+'">'+N(dd.proj2026)+'</td>';
+    });
+    tr+='</tr>';body+=tr;
+  });
+  document.getElementById('pj-body').innerHTML=body;
+
+  var tv=tSS26-tSS25, tyoy=tp25>0?tp26/tp25-1:0;
+  var vc=tv>=0?'var(--green)':'var(--red)';
+  var foot='<tr style="background:var(--card2);font-weight:800;border-top:2px solid var(--accent);">'+
+    '<td class="sc" style="text-align:left;background:var(--card2);">TOTAL</td><td>--</td>'+
+    '<td class="num">'+N(tp25)+'</td><td class="num">'+N(tp26)+'</td>'+
+    '<td style="color:'+(tyoy>=0?'var(--green)':'var(--red)')+';font-weight:800;">'+(tyoy>=0?'+':'')+(tyoy*100).toFixed(1)+'%</td>'+
+    '<td class="num">'+N(tSS25)+'</td>'+
+    '<td class="num" style="color:var(--accent);">'+N(tSS26)+'</td>'+
+    '<td class="num" style="color:'+vc+';font-weight:800;">'+(tv>=0?'+':'')+N(tv)+'</td>'+
+    '<td class="num" style="background:rgba(79,110,247,.12);">'+N(tSS26/14)+'</td>';
+  totD.forEach(function(v,i){foot+='<td class="num" style="color:var(--accent);'+cbg(dates[i])+'">'+N(v)+'</td>';});
+  foot+='</tr>';
+  document.getElementById('pj-foot').innerHTML=foot;
+
+  // Insights
+  var pos=[],neg=[],notes=[];
+  if(tyoy>0) pos.push('Crecimiento total proyectado <strong>+'+(tyoy*100).toFixed(1)+'%</strong> vs mismo periodo ano anterior.');
+  else neg.push('Caida proyectada <strong>'+(tyoy*100).toFixed(1)+'%</strong> vs mismo periodo ano anterior.');
+  var sy=rows.slice().sort(function(a,b){return b.yoy-a.yoy;});
+  var top3=sy.slice(0,3).filter(function(r){return r.yoy>0;});
+  if(top3.length) pos.push('Mayores crecimientos: '+top3.map(function(r){return '<strong>'+r.store+'</strong> (+'+(r.yoy*100).toFixed(0)+'%)';}).join(', ')+'.');
+  var bot3=sy.slice(-3).filter(function(r){return r.yoy<0;}).reverse();
+  if(bot3.length) neg.push('Tiendas con caida: '+bot3.map(function(r){return '<strong>'+r.store+'</strong> ('+(r.yoy*100).toFixed(0)+'%)';}).join(', ')+'.');
+  notes.push('Ventana YoY: ultimos 30 dias vs mismo periodo ano anterior. Ultimo dato: <strong>'+M.last_date+'</strong>.');
+  notes.push('Dias marcados en naranja = fines de semana. Dias marcados en rojo = feriados nacionales peruanos.');
+  var html2='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">';
+  if(pos.length) html2+='<div class="cc" style="border-left:3px solid var(--green);"><div class="ctitle" style="color:var(--green);margin-bottom:10px;">Aspectos Positivos</div><ul style="list-style:none;display:flex;flex-direction:column;gap:8px;">'+pos.map(function(p){return '<li style="font-size:11px;line-height:1.6;">'+p+'</li>';}).join('')+'</ul></div>';
+  if(neg.length) html2+='<div class="cc" style="border-left:3px solid var(--red);"><div class="ctitle" style="color:var(--red);margin-bottom:10px;">Puntos de Atencion</div><ul style="list-style:none;display:flex;flex-direction:column;gap:8px;">'+neg.map(function(p){return '<li style="font-size:11px;line-height:1.6;">'+p+'</li>';}).join('')+'</ul></div>';
+  if(notes.length) html2+='<div class="cc" style="grid-column:span 2;border-left:3px solid var(--yellow);"><div class="ctitle" style="color:var(--yellow);margin-bottom:8px;">Notas</div>'+notes.map(function(p){return '<p style="font-size:11px;line-height:1.6;margin-bottom:4px;">'+p+'</p>';}).join('')+'</div>';
+  html2+='</div>';
+  document.getElementById('proj-insights').innerHTML=html2;
+}
+
+function renderAlertas(){
+  if(!ALERTS_DATA)return;
+  var M=ALERTS_DATA;
+  var el=document.getElementById('al-period');
+  if(el)el.innerHTML='<strong>'+M.last_date+'</strong> &#8594; <strong>'+M.next30_end+'</strong> | Referencia: '+M.same25_start+' &#8594; '+M.same25_end;
+  var yc=M.yoy_30d>=0?'var(--green)':'var(--red)';
+  var tkc=M.ticket_yoy>=0?'var(--green)':'var(--red)';
+  document.getElementById('al-kpis').innerHTML=
+    '<div class="akc" style="border-top:3px solid var(--accent);"><div class="klbl">Proyeccion 30 dias</div><div class="kval" style="color:var(--accent);">S/ '+N(M.proj_30d)+'</div><div class="ksub">SS 2025 x (1+YoY 30d)</div></div>'+
+    '<div class="akc" style="border-top:3px solid '+yc+';"><div class="klbl">Crecimiento YoY (30d)</div><div class="kval" style="color:'+yc+';">'+(M.yoy_30d>=0?'+':'')+(M.yoy_30d*100).toFixed(1)+'%</div><div class="ksub">Ultimos 30d 2026 vs 2025</div></div>'+
+    '<div class="akc" style="border-top:3px solid var(--yellow);"><div class="klbl">Factor Fin de Semana</div><div class="kval" style="color:var(--yellow);">'+M.we_factor.toFixed(2)+'x</div><div class="ksub">'+M.weekends_next30+' fines de semana</div></div>'+
+    '<div class="akc" style="border-top:3px solid '+tkc+';"><div class="klbl">Ticket Promedio 30d</div><div class="kval" style="color:'+tkc+';">S/ '+M.ticket_26.toFixed(2)+'</div><div class="ksub">YoY: '+(M.ticket_yoy>=0?'+':'')+(M.ticket_yoy*100).toFixed(1)+'%</div></div>';
+  var secs=buildAS(M);
+  var ch='<div style="display:grid;grid-template-columns:190px 1fr 200px;padding:6px 13px;background:var(--card2);font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-radius:6px;margin-bottom:4px;"><div>Categoria</div><div style="padding-left:13px;">Descripcion</div><div style="text-align:right;">Impacto</div></div>';
+  var html3=ch;
+  secs.forEach(function(sec){
+    html3+='<div class="asec '+sec.cls+'"><div class="asec-hdr '+sec.hcls+'"><span style="font-size:15px;">'+sec.icon+'</span>'+sec.title+'</div>';
+    sec.rows.forEach(function(r){html3+='<div class="arow"><div class="acat"><span class="dot '+r.dot+'"></span><span><div class="pb '+r.pb+'">'+r.pr+'</div><div style="margin-top:3px;">'+r.cat+'</div></span></div><div class="adesc">'+r.desc+'</div><div class="aimp '+r.ic+'">'+r.imp+'</div></div>';});
+    html3+='</div>';
+  });
+  document.getElementById('al-body').innerHTML=html3;
+}
+
+function buildAS(M){
+  var secs=[];
+  var yc=M.yoy_30d>=0?'sg':'sr',yh=M.yoy_30d>=0?'hg':'hr';
+  secs.push({icon:'&#128202;',title:'ESTADO ACTUAL - ULTIMOS 30 DIAS ('+M.w26_start+' al '+M.w26_end+')',cls:yc,hcls:yh,rows:[
+    {dot:M.yoy_30d>=0?'dg':'dr',pr:M.yoy_30d>=0?'POSITIVO':'ALERTA',pb:M.yoy_30d>=0?'po':'pc',cat:'Tendencia General',desc:'Ventas 30d 2026: S/ '+N(M.total_v26)+' vs S/ '+N(M.total_v25)+' (2025). YoY: <strong>'+(M.yoy_30d>=0?'+':'')+(M.yoy_30d*100).toFixed(1)+'%</strong>. Prom. diario: S/ '+N(M.daily_avg_26)+'.',imp:(M.yoy_30d>=0?'+':'')+(M.yoy_30d*100).toFixed(1)+'% YoY',ic:M.yoy_30d>=0?'ig':'ir'},
+    {dot:'db',pr:'INFO',pb:'pm',cat:'Ticket Promedio',desc:'Ticket 30d: S/ '+M.ticket_26.toFixed(2)+' vs S/ '+M.ticket_25.toFixed(2)+' (2025). Variacion: <strong>'+(M.ticket_yoy>=0?'+':'')+(M.ticket_yoy*100).toFixed(1)+'%</strong>.',imp:'S/ '+M.ticket_26.toFixed(2)+' ('+(M.ticket_yoy>=0?'+':'')+(M.ticket_yoy*100).toFixed(1)+'%)',ic:M.ticket_yoy>=0?'ig':'ir'},
+    {dot:'dy',pr:'INFO',pb:'pm',cat:'Por Tipo de Tienda',desc:'7 Sopas: <strong>'+(M.type_yoy['7 Sopas']||0).toFixed(1)+'%</strong> | La Lucha: <strong>'+(M.type_yoy['La Lucha']||0).toFixed(1)+'%</strong> | Otros: <strong>'+(M.type_yoy['Otros']||0).toFixed(1)+'%</strong>.',imp:'7S: '+(M.type_yoy['7 Sopas']||0).toFixed(1)+'% | LL: '+(M.type_yoy['La Lucha']||0).toFixed(1)+'%',ic:'ib'}
+  ]});
+  secs.push({icon:'&#10013;',title:'SEMANA SANTA (Abr 2-6, 2026)',cls:'sr',hcls:'hr',rows:[
+    {dot:'dr',pr:'CRITICO',pb:'pc',cat:'Jueves/Viernes Santo (2-3 Abr)',desc:'Caida esperada del 30-50% en ventas vs semana normal. Planificar cierres o turnos reducidos.',imp:'Caida: -30% a -50%',ic:'ir'},
+    {dot:'dy',pr:'ALTO',pb:'pa',cat:'Sabado/Domingo Pascua (4-5 Abr)',desc:'Alto trafico familiar. Factor fin de semana historico: '+M.we_factor.toFixed(2)+'x. Activar campanas de marketing.',imp:'+'+Math.round((M.we_factor-1)*100)+'% vs dia laboral',ic:'iy'},
+    {dot:'dy',pr:'ALTO',pb:'pa',cat:'Logistica y Personal',desc:'Planificar inventario 2 semanas antes. Recargo 100% en feriados (normativa peruana).',imp:'Ajuste de inventario',ic:'iy'}
+  ]});
+  secs.push({icon:'&#127963;',title:'DIA DEL TRABAJO - 1 DE MAYO 2026',cls:'sy',hcls:'hy',rows:[
+    {dot:'dg',pr:'OPORTUNIDAD',pb:'po',cat:'1 de Mayo',desc:'Feriado nacional. Incremento historico de familias en restaurantes y malls.',imp:'+15% a +30% vs dia normal',ic:'ig'},
+    {dot:'dy',pr:'ALTO',pb:'pa',cat:'Staffing',desc:'Dotacion completa. Recargo 100% en feriados. Comunicar turnos con 2 semanas de anticipacion.',imp:'Costo adicional personal',ic:'iy'}
+  ]});
+  var riskRows=M.worst5.filter(function(x){return x[1]<0;}).map(function(x){return{dot:'dr',pr:'RIESGO',pb:'pc',cat:'RIESGO: '+x[0],desc:'Caida del <strong>'+(x[1]*100).toFixed(1)+'%</strong> YoY 30 dias. Analisis inmediato de causas.',imp:(x[1]*100).toFixed(1)+'% YoY',ic:'ir'};});
+  if(riskRows.length)secs.push({icon:'&#128200;',title:'TIENDAS EN RIESGO (YoY < 0%)',cls:'sr',hcls:'hr',rows:riskRows});
+  var oppRows=M.best5.filter(function(x){return x[1]>0.15;}).map(function(x){return{dot:'dg',pr:'OPORTUNIDAD',pb:'po',cat:'CRECIMIENTO: '+x[0],desc:'Crecimiento del <strong>+'+(x[1]*100).toFixed(1)+'%</strong> YoY 30 dias.',imp:'+'+(x[1]*100).toFixed(1)+'% YoY',ic:'ig'};});
+  if(oppRows.length)secs.push({icon:'&#128640;',title:'OPORTUNIDADES DETECTADAS',cls:'sg',hcls:'hg',rows:oppRows});
+  secs.push({icon:'&#9989;',title:'ACCIONES RECOMENDADAS',cls:'sp',hcls:'hp',rows:[
+    {dot:'dr',pr:'URGENTE',pb:'pc',cat:'Antes de Semana Santa',desc:'Ajustar pedidos. Coordinar cierres en festivos. Activar campana digital para Pascua.',imp:'Impacto en inventario',ic:'ir'},
+    {dot:'dy',pr:'IMPORTANTE',pb:'pa',cat:'Marketing y Precios',desc:'Promociones para Semana Santa y Dia del Trabajo. Upselling en fines de semana.',imp:'+10-20% en ticket',ic:'iy'},
+    {dot:'db',pr:'SEGUIMIENTO',pb:'pm',cat:'Monitoreo Diario KPIs',desc:'Revisar diariamente tiendas con caida YoY. Alerta si venta cae >20% vs mismo dia ano anterior.',imp:'Deteccion temprana',ic:'ib'}
+  ]});
+  return secs;
+}
+
+function setGran2(g){
+  gran2=g;
+  ['day','week','month'].forEach(function(x){var b=document.getElementById('t2g_'+x);if(b){b.style.color='var(--muted)';b.style.borderColor='var(--border)';}});
+  var ab=document.getElementById('t2g_'+g);if(ab){ab.style.color='var(--accent)';ab.style.borderColor='var(--accent)';}
+  renderComp();
+}
+
+function renderComp(){
+  if(!filteredData.length)return;
+  var maxYr=Math.max.apply(null,filteredData.map(function(r){return r.year;}));
+  var curData=filteredData.filter(function(r){return r.year===maxYr;});
+  var curDates=new Set(curData.map(function(r){return r.date_str;}));
+  var priorDates=new Set();
+  curDates.forEach(function(ds){var d=new Date(ds+'T00:00:00');d.setFullYear(d.getFullYear()-1);priorDates.add(d.toISOString().slice(0,10));});
+  var fTp=getV('f_type'),fSt=getV('f_store');
+  var priorData=rawData.filter(function(r){
+    if(fTp&&r.type!==fTp)return false;
+    if(fSt&&r.name!==fSt)return false;
+    return priorDates.has(r.date_str);
+  });
+  function mKey(r,yrOv){
+    var yr=yrOv!=null?yrOv:r.year;
+    if(gran2==='month')return yr+'-'+String(r.month).padStart(2,'0');
+    if(gran2==='week')return yr+'-W'+String(r.week).padStart(2,'0');
+    return r.date_str;
+  }
+  var gCur={},gPrior={};
+  curData.forEach(function(r){var k=mKey(r);if(!gCur[k])gCur[k]={v:0,t:0};gCur[k].v+=r.venta;gCur[k].t+=r.trans;});
+  priorData.forEach(function(r){
+    var d=new Date(r.date_str+'T00:00:00');d.setFullYear(d.getFullYear()+1);
+    var fk=d.toISOString().slice(0,10);
+    var k;
+    if(gran2==='month')k=maxYr+'-'+String(new Date(fk+'T00:00:00').getMonth()+1).padStart(2,'0');
+    else if(gran2==='week')k=maxYr+'-W'+String(r.week).padStart(2,'0');
+    else k=fk;
+    if(!gPrior[k])gPrior[k]={v:0,t:0};gPrior[k].v+=r.venta;gPrior[k].t+=r.trans;
+  });
+  var keys=Object.keys(gCur).sort();
+  var labD=keys.map(function(k){return k.replace(/^\d{4}-/,'');});
+  var sCur=keys.map(function(k){return gCur[k].v;}),sPrior=keys.map(function(k){return (gPrior[k]||{v:0}).v;});
+  var tCur=keys.map(function(k){return gCur[k].t;}),tPrior=keys.map(function(k){return (gPrior[k]||{t:0}).t;});
+  var tkCur=keys.map(function(k){var c=gCur[k];return c.t>0?c.v/c.t:0;});
+  var tkPrior=keys.map(function(k){var p=gPrior[k]||{v:0,t:0};return p.t>0?p.v/p.t:0;});
+  var yoyArr=keys.map(function(k){var p=(gPrior[k]||{v:0}).v;return p>0?(gCur[k].v/p-1)*100:null;});
+  var yoyColors=yoyArr.map(function(v){return v===null?'#8b93a780':v>=0?'#22c55ecc':'#ef4444cc';});
+  var totCur=sCur.reduce(function(a,b){return a+b;},0),totPrior=sPrior.reduce(function(a,b){return a+b;},0);
+  var totTC=tCur.reduce(function(a,b){return a+b;},0),totTP=tPrior.reduce(function(a,b){return a+b;},0);
+  var totalYoY=totPrior>0?totCur/totPrior-1:0;
+  var tYoY=totTP>0?totTC/totTP-1:0;
+  var tkA=totTC>0?totCur/totTC:0,tkP2=totTP>0?totPrior/totTP:0,tkYoY=tkP2>0?tkA/tkP2-1:0;
+  document.getElementById('t2-kpis').innerHTML=
+    '<div class="kcard b"><div class="klbl">Ventas Periodo</div><div class="kval">S/ '+N(totCur)+'</div><div class="ksub">vs S/ '+N(totPrior)+' ano ant.</div><span class="badge '+(totalYoY>=0?'up':'dn')+'">'+P(totalYoY)+'</span></div>'+
+    '<div class="kcard '+(totalYoY>=0?'g':'p')+'"><div class="klbl">Crecimiento YoY</div><div class="kval" style="color:'+(totalYoY>=0?'var(--green)':'var(--red)')+';">'+P(totalYoY)+'</div><div class="ksub">S/ '+N(Math.abs(totCur-totPrior))+' '+(totalYoY>=0?'mas':'menos')+'</div></div>'+
+    '<div class="kcard p"><div class="klbl">Transacciones</div><div class="kval">'+N(totTC)+'</div><div class="ksub">vs '+N(totTP)+' ano ant.</div><span class="badge '+(tYoY>=0?'up':'dn')+'">'+P(tYoY)+'</span></div>'+
+    '<div class="kcard t"><div class="klbl">Ticket Promedio</div><div class="kval">S/ '+D(tkA)+'</div><div class="ksub">vs S/ '+D(tkP2)+' ano ant.</div><span class="badge '+(tkYoY>=0?'up':'dn')+'">'+P(tkYoY)+'</span></div>';
+  var scO={x:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',maxRotation:45,font:{size:10}}},y:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',font:{size:10},callback:function(v){return K(v);}}}};
+  if(charts['c_t2_s'])charts['c_t2_s'].destroy();
+  charts['c_t2_s']=new Chart(document.getElementById('c_t2_s').getContext('2d'),{type:'bar',data:{labels:labD,datasets:[{label:String(maxYr),data:sCur,backgroundColor:'#4f6ef7cc',borderColor:'#4f6ef7',borderWidth:1},{label:String(maxYr-1),data:sPrior,backgroundColor:'#7c3aed55',borderColor:'#7c3aed',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},plugins:{legend:{display:true,labels:{color:'#8b93a7'}},tooltip:{callbacks:{label:function(c){return ' S/ '+N(c.parsed.y);}}}},scales:scO}});
+  if(charts['c_t2_yoy'])charts['c_t2_yoy'].destroy();
+  charts['c_t2_yoy']=new Chart(document.getElementById('c_t2_yoy').getContext('2d'),{type:'bar',data:{labels:labD,datasets:[{label:'% YoY',data:yoyArr,backgroundColor:yoyColors,borderColor:yoyColors,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var v=c.parsed.y;return v===null?'Sin dato':(v>=0?'+':'')+v.toFixed(1)+'%';}}}},scales:{x:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',maxRotation:45,font:{size:10}}},y:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',callback:function(v){return (v>=0?'+':'')+v+'%';}}}}}});
+  if(charts['c_t2_t'])charts['c_t2_t'].destroy();
+  charts['c_t2_t']=new Chart(document.getElementById('c_t2_t').getContext('2d'),{type:'bar',data:{labels:labD,datasets:[{label:String(maxYr),data:tCur,backgroundColor:'#14b8a6cc',borderColor:'#14b8a6',borderWidth:1},{label:String(maxYr-1),data:tPrior,backgroundColor:'#14b8a655',borderColor:'#14b8a6',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8b93a7'}},tooltip:{callbacks:{label:function(c){return ' '+N(c.parsed.y)+' trans';}}}},scales:scO}});
+  if(charts['c_t2_tk'])charts['c_t2_tk'].destroy();
+  charts['c_t2_tk']=new Chart(document.getElementById('c_t2_tk').getContext('2d'),{type:'line',data:{labels:labD,datasets:[{label:'Ticket '+String(maxYr),data:tkCur,borderColor:'#f59e0b',backgroundColor:'#f59e0b22',fill:false,tension:.3,pointRadius:3,borderWidth:2},{label:'Ticket '+String(maxYr-1),data:tkPrior,borderColor:'#f59e0b66',backgroundColor:'transparent',fill:false,tension:.3,pointRadius:3,borderWidth:2,borderDash:[5,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8b93a7'}},tooltip:{callbacks:{label:function(c){return ' S/ '+c.parsed.y.toFixed(2);}}}},scales:{x:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',maxRotation:45,font:{size:10}}},y:{grid:{color:'#2e3352'},ticks:{color:'#8b93a7',callback:function(v){return 'S/ '+v.toFixed(0);}}}}}});
+  var tbody='';
+  var sumCV=0,sumPV=0,sumCT=0,sumPT=0;
+  keys.forEach(function(k){
+    var c=gCur[k]||{v:0,t:0},p=gPrior[k]||{v:0,t:0};
+    sumCV+=c.v;sumPV+=p.v;sumCT+=c.t;sumPT+=p.t;
+    var yV=p.v>0?(c.v/p.v-1):null,yT=p.t>0?(c.t/p.t-1):null;
+    var tkC=c.t>0?c.v/c.t:0,tkP=p.t>0?p.v/p.t:0,yTk=tkP>0?(tkC/tkP-1):null;
+    var vc=yV===null?'var(--muted)':yV>=0?'var(--green)':'var(--red)';
+    tbody+='<tr><td style="text-align:left;font-weight:600;">'+k+'</td>'+
+      '<td class="num">S/ '+N(c.v)+'</td><td class="num" style="color:var(--muted);">S/ '+N(p.v)+'</td>'+
+      '<td class="num" style="color:'+vc+';">'+(c.v-p.v>=0?'+':'')+' S/ '+N(c.v-p.v)+'</td>'+
+      '<td style="color:'+vc+';font-weight:700;">'+(yV===null?'--':(yV>=0?'+':'')+P(yV))+'</td>'+
+      '<td class="num">'+N(c.t)+'</td><td class="num" style="color:var(--muted);">'+N(p.t)+'</td>'+
+      '<td style="color:'+(yT===null?'var(--muted)':yT>=0?'var(--green)':'var(--red)')+';font-weight:700;">'+(yT===null?'--':(yT>=0?'+':'')+P(yT))+'</td>'+
+      '<td class="num">S/ '+D(tkC)+'</td><td class="num" style="color:var(--muted);">S/ '+D(tkP)+'</td>'+
+      '<td style="color:'+(yTk===null?'var(--muted)':yTk>=0?'var(--green)':'var(--red)')+';font-weight:700;">'+(yTk===null?'--':(yTk>=0?'+':'')+P(yTk))+'</td></tr>';
+  });
+  document.getElementById('t2-tbody').innerHTML=tbody;
+  var tyV=sumPV>0?(sumCV/sumPV-1):null,tyT=sumPT>0?(sumCT/sumPT-1):null;
+  var tkCT=sumCT>0?sumCV/sumCT:0,tkPT=sumPT>0?sumPV/sumPT:0,tyTk=tkPT>0?(tkCT/tkPT-1):null;
+  var tvc=tyV===null?'var(--muted)':tyV>=0?'var(--green)':'var(--red)';
+  document.getElementById('t2-tfoot').innerHTML='<tr style="background:rgba(79,110,247,.1);font-weight:800;border-top:2px solid var(--accent);">'+
+    '<td style="text-align:left;color:var(--accent);">TOTAL</td>'+
+    '<td class="num">S/ '+N(sumCV)+'</td><td class="num" style="color:var(--muted);">S/ '+N(sumPV)+'</td>'+
+    '<td class="num" style="color:'+tvc+';">'+(sumCV-sumPV>=0?'+':'')+' S/ '+N(sumCV-sumPV)+'</td>'+
+    '<td style="color:'+tvc+';font-weight:800;">'+(tyV===null?'--':(tyV>=0?'+':'')+P(tyV))+'</td>'+
+    '<td class="num">'+N(sumCT)+'</td><td class="num" style="color:var(--muted);">'+N(sumPT)+'</td>'+
+    '<td style="color:'+(tyT===null?'var(--muted)':tyT>=0?'var(--green)':'var(--red)')+';font-weight:800;">'+(tyT===null?'--':(tyT>=0?'+':'')+P(tyT))+'</td>'+
+    '<td class="num">S/ '+D(tkCT)+'</td><td class="num" style="color:var(--muted);">S/ '+D(tkPT)+'</td>'+
+    '<td style="color:'+(tyTk===null?'var(--muted)':tyTk>=0?'var(--green)':'var(--red)')+';font-weight:800;">'+(tyTk===null?'--':(tyTk>=0?'+':'')+P(tyTk))+'</td></tr>';
+}
+
+function dlRanking(){
+  var bs={};filteredData.forEach(function(r){if(!bs[r.name])bs[r.name]={nm:r.name,tp:r.type,v:0,tr:0,di:new Set()};bs[r.name].v+=r.venta;bs[r.name].tr+=r.trans;bs[r.name].di.add(r.date_str);});
+  var rows=Object.values(bs).map(function(s){var di=s.di.size,tk=s.tr>0?s.v/s.tr:0;return[s.nm,s.tp,Math.round(s.v),Math.round(s.tr),parseFloat(tk.toFixed(2)),di,Math.round(di>0?s.v/di:0)];}).sort(function(a,b){return b[2]-a[2];});
+  rows.unshift(['Tienda','Tipo','Ventas','Trans','Ticket','Dias','Venta/Dia']);
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:30},{wch:12},{wch:16},{wch:14},{wch:14},{wch:10},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws,'Ranking');XLSX.writeFile(wb,'Ranking_Tiendas.xlsx');
+}
+function dlDetalle(){
+  var search=(document.getElementById('det_search').value||'').toLowerCase();
+  var data=filteredData.filter(function(r){return !search||r.name.toLowerCase().indexOf(search)>=0;});
+  var priorMap={};rawData.forEach(function(r){priorMap[r.name+'|'+r.date_str]=r;});
+  var rows=data.map(function(r){
+    var pd=getPD(r.date_str),pr=priorMap[r.name+'|'+pd];
+    var pv=pr?Math.round(pr.venta):'',pt=pr?pr.trans:'',ptk=pr?parseFloat(pr.ticket.toFixed(2)):'';
+    var yV=pr&&pr.venta>0?parseFloat(((r.venta/pr.venta-1)*100).toFixed(1))+'%':'';
+    var yT=pr&&pr.trans>0?parseFloat(((r.trans/pr.trans-1)*100).toFixed(1))+'%':'';
+    var yTk=pr&&pr.ticket>0?parseFloat(((r.ticket/pr.ticket-1)*100).toFixed(1))+'%':'';
+    return[r.date_str,r.name,r.type,Math.round(r.venta),pv,yV,r.trans,pt,yT,parseFloat(r.ticket.toFixed(2)),ptk,yTk];
+  });
+  rows.unshift(['Fecha','Tienda','Tipo','Ventas','Ventas Ant.','Var.V%','Trans.','Trans.Ant.','Var.T%','Ticket','Ticket Ant.','Var.Tk%']);
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:12},{wch:32},{wch:12},{wch:14},{wch:14},{wch:10},{wch:12},{wch:12},{wch:10},{wch:14},{wch:14},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws,'Detalle');XLSX.writeFile(wb,'Detalle_Diario.xlsx');
+}
+function dlProj(){
+  if(!PROJ_DATA)return;
+  var M=PROJ_DATA,dates=M.proj_dates,ss=M.ss25_dates;
+  var dayN=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+  var hdrs=['Tienda','Tipo','Prom.D 25','Prom.D 26','YoY 30d','SS 2025','Proy.26','Var S/','Prom.D SS'];
+  dates.forEach(function(d,i){hdrs.push(dayN[new Date(d+'T00:00:00').getDay()]+' '+d+' (SS:'+ss[i]+')');});
+  var rows=M.summary.map(function(r){var row=[r.store,r.type,r.prom_30d_25,r.prom_30d_26,((r.yoy||0)*100).toFixed(2)+'%',r.real_ss25,r.proy_ss26,r.var_soles,r.prom_diario_ss];r.daily.forEach(function(d){row.push(Math.round(d.proj2026||0));});return row;});
+  rows.unshift(hdrs);
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:30}].concat(Array(hdrs.length-1).fill({wch:14}));
+  XLSX.utils.book_append_sheet(wb,ws,'Proyeccion');XLSX.writeFile(wb,'Proyeccion_14dias.xlsx');
+}
+
+document.getElementById('fileIn').addEventListener('change',function(e){
+  var file=e.target.files[0];if(!file)return;
+  document.getElementById('uploadOverlay').classList.remove('show');
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    var wb=XLSX.read(ev.target.result,{type:'array',cellDates:true});
+    var ws=wb.Sheets[wb.SheetNames[0]];
+    var data=XLSX.utils.sheet_to_json(ws,{raw:false,dateNF:'yyyy-mm-dd'});
+    rawData=processData(data);
+    populateFilters();applyF();
+    document.getElementById('lastUpdated').textContent='Actualizado: '+new Date().toLocaleString('es-PE');
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value='';
+});
+
+// INIT - load from ventas_data.js
+// ---- EMBEDDED DATA (loaded once, freed after processing) ----
+// data loaded from data.js
+
+window.addEventListener('DOMContentLoaded', function(){
+  document.getElementById('lastUpdated').textContent='Cargando...';
+  document.getElementById('kpis').innerHTML='<div style="padding:20px;color:var(--muted);display:flex;align-items:center;gap:10px;"><div style="width:16px;height:16px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;"></div>Procesando datos, por favor espere...</div>';
+  setTimeout(function(){
+    rawData=processData(window.DASH_DATA);
+    window.DASH_DATA=null;
+    PROJ_DATA={"summary":[{"store":"7 Sopas Angamos","type":"7 Sopas","prom_30d_25":80299.0,"prom_30d_26":99009.0,"yoy":0.233,"real_ss25":1195186.0,"proy_ss26":1473662.0,"var_soles":278477.0,"prom_diario_ss":105262.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":82867.54,"proj2026":102175.57,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":87873.27,"proj2026":108347.63,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":87873.27,"proj2026":108347.63,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Canepa","type":"7 Sopas","prom_30d_25":10223.0,"prom_30d_26":10945.0,"yoy":0.0706,"real_ss25":145077.0,"proy_ss26":155314.0,"var_soles":10237.0,"prom_diario_ss":11094.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":8848.5,"proj2026":9472.88,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":7596.2,"proj2026":8132.21,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":9471.7,"proj2026":10140.06,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":10951.0,"proj2026":11723.74,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":16034.3,"proj2026":17165.74,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":8360.2,"proj2026":8950.13,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":9460.1,"proj2026":10127.64,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":7535.4,"proj2026":8067.12,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":10234.5,"proj2026":10956.68,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":9966.0,"proj2026":10669.24,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":11813.2,"proj2026":12646.78,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":15853.2,"proj2026":16971.86,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":8449.7,"proj2026":9045.94,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":10503.1,"proj2026":11244.24,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Express - Megaplaza","type":"7 Sopas","prom_30d_25":13420.0,"prom_30d_26":11828.0,"yoy":-0.1186,"real_ss25":179283.0,"proy_ss26":158012.0,"var_soles":-21271.0,"prom_diario_ss":11287.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":6622.6,"proj2026":5836.87,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":7327.4,"proj2026":6458.05,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":10323.2,"proj2026":9098.42,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":10634.3,"proj2026":9372.61,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":20585.5,"proj2026":18143.16,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":20286.8,"proj2026":17879.9,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":10894.0,"proj2026":9601.5,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":9588.4,"proj2026":8450.8,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":9588.9,"proj2026":8451.24,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":11502.9,"proj2026":10138.16,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":12365.2,"proj2026":10898.15,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":20445.1,"proj2026":18019.42,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":20164.2,"proj2026":17771.85,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":8954.8,"proj2026":7892.37,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Lince","type":"7 Sopas","prom_30d_25":23370.0,"prom_30d_26":26727.0,"yoy":0.1437,"real_ss25":370857.0,"proy_ss26":424141.0,"var_soles":53284.0,"prom_diario_ss":30296.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":17879.2,"proj2026":20448.07,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10066.7,"proj2026":11513.07,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":23436.0,"proj2026":26803.26,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":29951.8,"proj2026":34255.24,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":33342.8,"proj2026":38133.46,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":36222.8,"proj2026":41427.26,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":25433.7,"proj2026":29087.99,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":21684.2,"proj2026":24799.76,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":21643.0,"proj2026":24752.64,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":27941.8,"proj2026":31956.45,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":28718.2,"proj2026":32844.4,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":33064.4,"proj2026":37815.06,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":34340.4,"proj2026":39274.39,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":27132.0,"proj2026":31030.3,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Mall SJL","type":"7 Sopas","prom_30d_25":19384.0,"prom_30d_26":21633.0,"yoy":0.1161,"real_ss25":269614.0,"proy_ss26":300904.0,"var_soles":31290.0,"prom_diario_ss":21493.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":8840.9,"proj2026":9866.93,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10709.6,"proj2026":11952.5,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":15364.8,"proj2026":17147.96,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":16840.2,"proj2026":18794.58,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":29640.7,"proj2026":33080.64,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":33614.9,"proj2026":37516.06,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":13033.3,"proj2026":14545.87,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":14089.5,"proj2026":15724.65,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":14960.9,"proj2026":16697.18,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":14947.1,"proj2026":16681.78,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":19304.6,"proj2026":21544.99,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":29818.0,"proj2026":33278.52,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":35049.6,"proj2026":39117.27,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":13400.0,"proj2026":14955.13,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Miraflores","type":"7 Sopas","prom_30d_25":45718.0,"prom_30d_26":51861.0,"yoy":0.1344,"real_ss25":754038.0,"proy_ss26":855347.0,"var_soles":101309.0,"prom_diario_ss":61096.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":49333.5,"proj2026":55961.74,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":30169.6,"proj2026":34223.06,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":55281.2,"proj2026":62708.55,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":59765.0,"proj2026":67794.77,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":73927.0,"proj2026":83859.52,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":25090.8,"proj2026":28461.89,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":59339.1,"proj2026":67311.65,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":57256.6,"proj2026":64949.35,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":58309.9,"proj2026":66144.17,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":52889.09,"proj2026":59995.05,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":61070.5,"proj2026":69275.67,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":68796.4,"proj2026":78039.59,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":49919.9,"proj2026":56626.93,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":52889.09,"proj2026":59995.05,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas PLN","type":"7 Sopas","prom_30d_25":32974.0,"prom_30d_26":36068.0,"yoy":0.0938,"real_ss25":453306.0,"proy_ss26":495832.0,"var_soles":42525.0,"prom_diario_ss":35417.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":19153.5,"proj2026":20950.32,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":15842.9,"proj2026":17329.15,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":29640.3,"proj2026":32420.91,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":31449.75,"proj2026":34400.11,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":48458.9,"proj2026":53004.92,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":53406.5,"proj2026":58416.66,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":24506.15,"proj2026":26805.12,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":25464.15,"proj2026":27852.99,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":24848.4,"proj2026":27179.47,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":28075.1,"proj2026":30708.88,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":30454.2,"proj2026":33311.16,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":47360.95,"proj2026":51803.97,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":50280.85,"proj2026":54997.79,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":24364.7,"proj2026":26650.4,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Sta. Anita","type":"7 Sopas","prom_30d_25":15557.0,"prom_30d_26":16156.0,"yoy":0.0385,"real_ss25":218263.0,"proy_ss26":226669.0,"var_soles":8406.0,"prom_diario_ss":16191.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":9976.3,"proj2026":10360.51,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":6512.3,"proj2026":6763.1,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":12326.6,"proj2026":12801.32,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":14670.6,"proj2026":15235.59,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":23597.4,"proj2026":24506.18,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":24273.1,"proj2026":25207.9,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":12817.5,"proj2026":13311.12,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":12664.5,"proj2026":13152.23,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":11440.05,"proj2026":11880.63,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":12259.3,"proj2026":12731.43,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":15947.8,"proj2026":16561.98,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":24039.25,"proj2026":24965.04,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":26070.85,"proj2026":27074.88,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":11667.3,"proj2026":12116.63,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Surco","type":"7 Sopas","prom_30d_25":32676.0,"prom_30d_26":39411.0,"yoy":0.2061,"real_ss25":516437.0,"proy_ss26":622883.0,"var_soles":106446.0,"prom_diario_ss":44492.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":25432.05,"proj2026":30673.99,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":13207.7,"proj2026":15930.01,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":30523.05,"proj2026":36814.33,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":36546.55,"proj2026":44079.36,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":49567.2,"proj2026":59783.77,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":55495.2,"proj2026":66933.62,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":31922.5,"proj2026":38502.22,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":29915.5,"proj2026":36081.55,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":32807.1,"proj2026":39569.15,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":33509.25,"proj2026":40416.03,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":39799.8,"proj2026":48003.16,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":50614.8,"proj2026":61047.3,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":52976.0,"proj2026":63895.18,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":34120.15,"proj2026":41152.84,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Terrazas","type":"7 Sopas","prom_30d_25":22682.0,"prom_30d_26":32657.0,"yoy":0.4398,"real_ss25":399616.0,"proy_ss26":575361.0,"var_soles":175744.0,"prom_diario_ss":41097.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":21115.3,"proj2026":30401.44,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":12182.7,"proj2026":17540.44,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":25653.9,"proj2026":36936.04,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":30638.23,"proj2026":44112.39,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":38031.9,"proj2026":54757.67,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":40875.95,"proj2026":58852.48,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":23634.8,"proj2026":34028.97,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":22764.55,"proj2026":32776.0,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":24669.1,"proj2026":35518.14,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":28358.45,"proj2026":40830.0,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":28730.7,"proj2026":41365.96,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":38866.85,"proj2026":55959.82,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":37277.1,"proj2026":53670.92,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":26816.7,"proj2026":38610.22,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"7 Sopas Trujillo","type":"7 Sopas","prom_30d_25":12833.0,"prom_30d_26":16533.0,"yoy":0.2883,"real_ss25":183055.0,"proy_ss26":235823.0,"var_soles":52768.0,"prom_diario_ss":16845.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":9689.1,"proj2026":12482.12,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10129.5,"proj2026":13049.48,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":12861.95,"proj2026":16569.59,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":12692.3,"proj2026":16351.04,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":15849.55,"proj2026":20418.41,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":17225.3,"proj2026":22190.74,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":10000.85,"proj2026":12883.74,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":8218.25,"proj2026":10587.28,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":11121.6,"proj2026":14327.56,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":11774.65,"proj2026":15168.86,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":12754.7,"proj2026":16431.43,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":21945.35,"proj2026":28271.42,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":18810.05,"proj2026":24232.32,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":9982.0,"proj2026":12859.46,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Fuente de Soda","type":"Otros","prom_30d_25":10601.0,"prom_30d_26":11179.0,"yoy":0.0546,"real_ss25":158690.0,"proy_ss26":167348.0,"var_soles":8658.0,"prom_diario_ss":11953.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":6900.5,"proj2026":7276.98,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":3866.1,"proj2026":4077.03,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":8857.1,"proj2026":9340.33,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":14225.9,"proj2026":15002.05,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":19268.5,"proj2026":20319.77,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":17283.8,"proj2026":18226.78,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":8712.0,"proj2026":9187.32,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":7193.8,"proj2026":7586.29,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":8055.2,"proj2026":8494.68,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":10395.5,"proj2026":10962.67,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":12354.6,"proj2026":13028.65,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":17565.3,"proj2026":18523.64,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":15380.6,"proj2026":16219.75,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":8631.5,"proj2026":9102.43,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"LA LUCHA AQP MERCADERES","type":"La Lucha","prom_30d_25":10824.0,"prom_30d_26":11195.0,"yoy":0.0343,"real_ss25":150222.0,"proy_ss26":155370.0,"var_soles":5148.0,"prom_diario_ss":11098.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":8384.2,"proj2026":8671.52,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10612.2,"proj2026":10975.88,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":9912.4,"proj2026":10252.1,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":12328.5,"proj2026":12750.99,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":15381.8,"proj2026":15908.93,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":10530.1,"proj2026":10890.96,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":10376.8,"proj2026":10732.41,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":8404.1,"proj2026":8692.11,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":10157.0,"proj2026":10505.08,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":9757.2,"proj2026":10091.58,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":12118.8,"proj2026":12534.11,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":14175.6,"proj2026":14661.39,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":9354.8,"proj2026":9675.39,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":8728.9,"proj2026":9028.04,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"LA LUCHA CAYMA","type":"La Lucha","prom_30d_25":4839.0,"prom_30d_26":6723.0,"yoy":0.3893,"real_ss25":65349.0,"proy_ss26":90787.0,"var_soles":25439.0,"prom_diario_ss":6485.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":2906.7,"proj2026":4038.21,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":3861.7,"proj2026":5364.97,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":3877.2,"proj2026":5386.5,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":4646.1,"proj2026":6454.72,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":7216.1,"proj2026":10025.16,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":6327.6,"proj2026":8790.78,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":4118.5,"proj2026":5721.73,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":3639.6,"proj2026":5056.41,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":2984.2,"proj2026":4145.88,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":3575.8,"proj2026":4967.77,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":5058.6,"proj2026":7027.79,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":7027.0,"proj2026":9762.44,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":6360.3,"proj2026":8836.21,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":3749.3,"proj2026":5208.81,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Aeropuerto","type":"La Lucha","prom_30d_25":44750.0,"prom_30d_26":0.0,"yoy":-1.0,"real_ss25":593463.0,"proy_ss26":0.0,"var_soles":-593463.0,"prom_diario_ss":0.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":37524.35,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":43115.93,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":39445.37,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":47144.96,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":41030.69,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":44720.62,"proj2026":0.0,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":42804.18,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":38783.37,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":42747.37,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":41952.91,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":41434.33,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":42415.16,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":44899.94,"proj2026":0.0,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":45443.69,"proj2026":0.0,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Bellavista","type":"La Lucha","prom_30d_25":4341.0,"prom_30d_26":5438.0,"yoy":0.2526,"real_ss25":59204.0,"proy_ss26":74160.0,"var_soles":14956.0,"prom_diario_ss":5297.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":3110.7,"proj2026":3896.53,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":1845.0,"proj2026":2311.09,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":4264.4,"proj2026":5341.69,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":3809.1,"proj2026":4771.37,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":5732.6,"proj2026":7180.79,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":5035.5,"proj2026":6307.58,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":4153.2,"proj2026":5202.39,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":3943.4,"proj2026":4939.59,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":3758.7,"proj2026":4708.23,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":3730.3,"proj2026":4672.66,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":4664.4,"proj2026":5842.73,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":7173.4,"proj2026":8985.57,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":5643.6,"proj2026":7069.3,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":2339.6,"proj2026":2930.64,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Canepa","type":"La Lucha","prom_30d_25":6749.0,"prom_30d_26":9216.0,"yoy":0.3655,"real_ss25":90185.0,"proy_ss26":123144.0,"var_soles":32960.0,"prom_diario_ss":8796.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":4904.5,"proj2026":6696.93,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":3893.7,"proj2026":5316.72,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":6791.2,"proj2026":9273.16,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":7291.0,"proj2026":9955.62,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":11899.5,"proj2026":16248.38,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":4843.7,"proj2026":6613.91,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":5713.0,"proj2026":7800.91,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":5060.7,"proj2026":6910.22,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":5924.4,"proj2026":8089.57,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":5823.2,"proj2026":7951.39,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":6421.6,"proj2026":8768.49,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":12555.3,"proj2026":17143.85,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":3733.7,"proj2026":5098.25,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":5329.3,"proj2026":7276.99,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Carbon SM","type":"La Lucha","prom_30d_25":6045.0,"prom_30d_26":6676.0,"yoy":0.1044,"real_ss25":78295.0,"proy_ss26":86472.0,"var_soles":8177.0,"prom_diario_ss":6177.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":3490.0,"proj2026":3854.5,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":2335.0,"proj2026":2578.87,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":3763.0,"proj2026":4156.01,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":7203.0,"proj2026":7955.3,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":8662.0,"proj2026":9566.68,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":9786.0,"proj2026":10808.07,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":4328.0,"proj2026":4780.02,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":3582.0,"proj2026":3956.11,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":3488.0,"proj2026":3852.29,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":4129.0,"proj2026":4560.24,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":7111.0,"proj2026":7853.69,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":10303.0,"proj2026":11379.06,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":6490.0,"proj2026":7167.83,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":3625.0,"proj2026":4003.6,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Centro Civico","type":"La Lucha","prom_30d_25":0.0,"prom_30d_26":14599.0,"yoy":1.0,"real_ss25":0.0,"proy_ss26":0.0,"var_soles":0.0,"prom_diario_ss":0.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":0.0,"proj2026":0.0,"fallback":true}],"ss_flag":true,"ss_days":0},{"store":"Lucha Diagonal","type":"La Lucha","prom_30d_25":37447.0,"prom_30d_26":41940.0,"yoy":0.12,"real_ss25":517757.0,"proy_ss26":579881.0,"var_soles":62125.0,"prom_diario_ss":41420.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":25676.4,"proj2026":28757.26,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":13321.7,"proj2026":14920.14,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":35284.1,"proj2026":39517.77,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":49155.8,"proj2026":55053.9,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":60466.6,"proj2026":67721.86,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":41494.3,"proj2026":46473.12,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":27597.3,"proj2026":30908.64,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":28782.4,"proj2026":32235.94,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":27437.4,"proj2026":30729.56,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":37163.4,"proj2026":41622.56,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":46794.7,"proj2026":52409.5,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":56372.7,"proj2026":63136.74,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":39215.9,"proj2026":43921.34,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":28994.2,"proj2026":32473.15,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Larco - Diez Canseco","type":"La Lucha","prom_30d_25":0.0,"prom_30d_26":23456.0,"yoy":1.0,"real_ss25":0.0,"proy_ss26":0.0,"var_soles":0.0,"prom_diario_ss":0.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":0.0,"proj2026":0.0,"fallback":true}],"ss_flag":true,"ss_days":0},{"store":"Lucha Larco 999","type":"La Lucha","prom_30d_25":31644.0,"prom_30d_26":35599.0,"yoy":0.125,"real_ss25":444090.0,"proy_ss26":499595.0,"var_soles":55504.0,"prom_diario_ss":35685.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":26851.7,"proj2026":30207.73,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":15123.2,"proj2026":17013.36,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":31888.2,"proj2026":35873.71,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":36503.9,"proj2026":41066.3,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":45229.7,"proj2026":50882.69,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":40770.25,"proj2026":45865.88,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":25056.4,"proj2026":28188.05,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":25296.7,"proj2026":28458.38,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":26789.15,"proj2026":30137.36,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":29525.4,"proj2026":33215.6,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":38297.15,"proj2026":43083.68,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":40584.0,"proj2026":45656.35,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":38251.5,"proj2026":43032.32,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":23923.2,"proj2026":26913.22,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Mall Trujillo","type":"La Lucha","prom_30d_25":10052.0,"prom_30d_26":13687.0,"yoy":0.3617,"real_ss25":135275.0,"proy_ss26":184199.0,"var_soles":48924.0,"prom_diario_ss":13157.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":6389.1,"proj2026":8699.78,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":8141.1,"proj2026":11085.41,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":7394.1,"proj2026":10068.25,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":9056.2,"proj2026":12331.47,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":11467.5,"proj2026":15614.84,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":14020.6,"proj2026":19091.29,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":8270.1,"proj2026":11261.07,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":7518.8,"proj2026":10238.05,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":8013.9,"proj2026":10912.21,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":9985.2,"proj2026":13596.45,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":10084.7,"proj2026":13731.93,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":13910.4,"proj2026":18941.24,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":13363.7,"proj2026":18196.82,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":7660.0,"proj2026":10430.32,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Megaplaza","type":"La Lucha","prom_30d_25":18576.0,"prom_30d_26":20386.0,"yoy":0.0974,"real_ss25":239846.0,"proy_ss26":263218.0,"var_soles":23372.0,"prom_diario_ss":18801.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":12701.8,"proj2026":13939.52,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10339.9,"proj2026":11347.47,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":15488.9,"proj2026":16998.21,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":17712.4,"proj2026":19438.37,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":26406.5,"proj2026":28979.67,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":23597.3,"proj2026":25896.73,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":13433.3,"proj2026":14742.3,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":12055.8,"proj2026":13230.57,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":12762.1,"proj2026":14005.7,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":15014.6,"proj2026":16477.69,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":16921.3,"proj2026":18570.19,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":25875.4,"proj2026":28396.81,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":22847.8,"proj2026":25074.19,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":14689.3,"proj2026":16120.69,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Ovalo","type":"La Lucha","prom_30d_25":5706.0,"prom_30d_26":6853.0,"yoy":0.2009,"real_ss25":75340.0,"proy_ss26":90480.0,"var_soles":15139.0,"prom_diario_ss":6463.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":3138.7,"proj2026":3769.41,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":2231.1,"proj2026":2679.43,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":5369.0,"proj2026":6447.88,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":7320.9,"proj2026":8792.0,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":8250.3,"proj2026":9908.16,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":5462.4,"proj2026":6560.05,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":5004.6,"proj2026":6010.25,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":4343.2,"proj2026":5215.95,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":5378.1,"proj2026":6458.81,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":5059.0,"proj2026":6075.58,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":6483.5,"proj2026":7786.33,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":7721.5,"proj2026":9273.1,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":5300.4,"proj2026":6365.49,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":4277.6,"proj2026":5137.17,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha PLN","type":"La Lucha","prom_30d_25":14551.0,"prom_30d_26":16883.0,"yoy":0.1603,"real_ss25":172919.0,"proy_ss26":200633.0,"var_soles":27715.0,"prom_diario_ss":14331.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":7267.0,"proj2026":8431.73,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":5990.3,"proj2026":6950.4,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":10680.5,"proj2026":12392.33,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":12287.8,"proj2026":14257.24,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":18077.8,"proj2026":20975.24,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":17549.1,"proj2026":20361.8,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":10029.6,"proj2026":11637.11,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":10853.7,"proj2026":12593.29,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":11227.6,"proj2026":13027.12,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":10297.8,"proj2026":11948.29,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":12078.8,"proj2026":14014.74,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":17274.8,"proj2026":20043.54,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":19498.2,"proj2026":22623.3,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":9805.7,"proj2026":11377.32,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha PLS","type":"La Lucha","prom_30d_25":10522.0,"prom_30d_26":12606.0,"yoy":0.1981,"real_ss25":145071.0,"proy_ss26":173815.0,"var_soles":28744.0,"prom_diario_ss":12415.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":6571.0,"proj2026":7872.95,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":4294.0,"proj2026":5144.79,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":9748.4,"proj2026":11679.9,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":9092.3,"proj2026":10893.8,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":15123.0,"proj2026":18119.4,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":15583.6,"proj2026":18671.26,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":9591.6,"proj2026":11492.03,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":8068.0,"proj2026":9666.55,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":10500.1,"proj2026":12580.54,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":8311.4,"proj2026":9958.18,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":10419.5,"proj2026":12483.97,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":14507.8,"proj2026":17382.3,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":14654.8,"proj2026":17558.43,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":8605.8,"proj2026":10310.91,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Patio de Comida","type":"La Lucha","prom_30d_25":4588.0,"prom_30d_26":6281.0,"yoy":0.3689,"real_ss25":59051.0,"proy_ss26":80834.0,"var_soles":21783.0,"prom_diario_ss":5774.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":2833.9,"proj2026":3879.3,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":1429.2,"proj2026":1956.42,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":2735.0,"proj2026":3743.92,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":4792.3,"proj2026":6560.14,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":7397.8,"proj2026":10126.79,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":7308.5,"proj2026":10004.55,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":3528.0,"proj2026":4829.45,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":3396.1,"proj2026":4648.9,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":3483.0,"proj2026":4767.85,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":2628.6,"proj2026":3598.27,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":4555.8,"proj2026":6236.4,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":6978.3,"proj2026":9552.54,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":5320.0,"proj2026":7282.51,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":2664.1,"proj2026":3646.87,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Puruchuco","type":"La Lucha","prom_30d_25":8552.0,"prom_30d_26":11269.0,"yoy":0.3176,"real_ss25":125172.0,"proy_ss26":164932.0,"var_soles":39760.0,"prom_diario_ss":11781.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":5301.6,"proj2026":6985.61,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":2937.4,"proj2026":3870.44,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":7584.0,"proj2026":9993.0,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":8444.0,"proj2026":11126.17,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":12412.6,"proj2026":16355.36,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":12515.7,"proj2026":16491.21,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":6370.3,"proj2026":8393.77,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":8565.0,"proj2026":11285.6,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":7756.8,"proj2026":10220.68,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":8215.4,"proj2026":10824.95,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":11152.8,"proj2026":14695.4,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":12704.0,"proj2026":16739.32,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":13249.7,"proj2026":17458.36,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":7963.1,"proj2026":10492.51,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Real Trujillo","type":"La Lucha","prom_30d_25":0.0,"prom_30d_26":0.0,"yoy":0.0,"real_ss25":0.0,"proy_ss26":0.0,"var_soles":0.0,"prom_diario_ss":0.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":0.0,"proj2026":0.0,"fallback":true}],"ss_flag":true,"ss_days":0},{"store":"Lucha San Miguel","type":"La Lucha","prom_30d_25":21564.0,"prom_30d_26":19827.0,"yoy":-0.0806,"real_ss25":275003.0,"proy_ss26":252846.0,"var_soles":-22157.0,"prom_diario_ss":18060.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":14086.5,"proj2026":12951.57,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":10381.0,"proj2026":9544.62,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":18457.0,"proj2026":16969.95,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":20770.0,"proj2026":19096.59,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":30409.85,"proj2026":27959.78,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":28540.3,"proj2026":26240.85,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":14711.0,"proj2026":13525.76,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":15646.5,"proj2026":14385.89,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":16076.7,"proj2026":14781.43,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":17619.0,"proj2026":16199.46,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":20480.7,"proj2026":18830.6,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":28981.8,"proj2026":26646.78,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":25111.3,"proj2026":23088.12,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":13731.1,"proj2026":12624.81,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Santa Anita","type":"La Lucha","prom_30d_25":7406.0,"prom_30d_26":8771.0,"yoy":0.1843,"real_ss25":92051.0,"proy_ss26":109016.0,"var_soles":16965.0,"prom_diario_ss":7787.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":4425.0,"proj2026":5240.52,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":3055.5,"proj2026":3618.62,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":5368.4,"proj2026":6357.79,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":6908.2,"proj2026":8181.37,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":9079.6,"proj2026":10752.95,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":9557.6,"proj2026":11319.05,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":5214.5,"proj2026":6175.52,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":5400.1,"proj2026":6395.33,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":5941.6,"proj2026":7036.63,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":6149.1,"proj2026":7282.37,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":7151.6,"proj2026":8469.63,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":9565.9,"proj2026":11328.88,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":8483.6,"proj2026":10047.11,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":5750.4,"proj2026":6810.19,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha Villa","type":"La Lucha","prom_30d_25":5856.0,"prom_30d_26":6207.0,"yoy":0.0598,"real_ss25":82422.0,"proy_ss26":87355.0,"var_soles":4932.0,"prom_diario_ss":6240.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":4016.8,"proj2026":4257.18,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":2667.0,"proj2026":2826.6,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":4285.9,"proj2026":4542.39,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":6255.6,"proj2026":6629.96,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":7610.2,"proj2026":8065.63,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":8057.2,"proj2026":8539.38,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":5851.4,"proj2026":6201.57,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":5777.9,"proj2026":6123.67,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":5579.9,"proj2026":5913.82,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":5809.8,"proj2026":6157.48,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":6524.7,"proj2026":6915.16,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":7568.8,"proj2026":8021.75,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":7046.7,"proj2026":7468.4,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":5370.3,"proj2026":5691.68,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha el Polo","type":"La Lucha","prom_30d_25":19825.0,"prom_30d_26":22561.0,"yoy":0.138,"real_ss25":276397.0,"proy_ss26":314549.0,"var_soles":38152.0,"prom_diario_ss":22468.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":15785.6,"proj2026":17964.53,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":9585.4,"proj2026":10908.5,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":19120.0,"proj2026":21759.19,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":21730.8,"proj2026":24730.36,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":26441.8,"proj2026":30091.64,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":22860.1,"proj2026":26015.54,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":19021.3,"proj2026":21646.86,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":18180.3,"proj2026":20689.78,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":19071.6,"proj2026":21704.11,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":19716.2,"proj2026":22437.68,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":23189.9,"proj2026":26390.87,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":24240.5,"proj2026":27586.49,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":20248.3,"proj2026":23043.23,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":17205.4,"proj2026":19580.31,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Lucha la Marina","type":"La Lucha","prom_30d_25":19970.0,"prom_30d_26":26134.0,"yoy":0.3086,"real_ss25":279582.0,"proy_ss26":365872.0,"var_soles":86289.0,"prom_diario_ss":26134.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":12559.1,"proj2026":16435.3,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":4995.6,"proj2026":6537.43,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":18451.0,"proj2026":24145.66,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":27039.6,"proj2026":35385.03,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":35398.4,"proj2026":46323.66,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":25668.6,"proj2026":33590.88,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":16282.8,"proj2026":21308.28,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":16864.9,"proj2026":22070.03,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":15899.3,"proj2026":20806.41,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":19033.8,"proj2026":24908.34,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":25141.1,"proj2026":32900.58,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":27164.8,"proj2026":35548.87,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":18179.2,"proj2026":23789.98,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":16904.1,"proj2026":22121.33,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Luchita Miraflores","type":"La Lucha","prom_30d_25":3576.0,"prom_30d_26":3628.0,"yoy":0.0145,"real_ss25":47381.0,"proy_ss26":48068.0,"var_soles":687.0,"prom_diario_ss":3433.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":2583.2,"proj2026":2620.65,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":1181.7,"proj2026":1198.83,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":3323.3,"proj2026":3371.47,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":4372.1,"proj2026":4435.48,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":6120.3,"proj2026":6209.02,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":4455.1,"proj2026":4519.68,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":1925.2,"proj2026":1953.11,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":2381.9,"proj2026":2416.43,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":2731.8,"proj2026":2771.4,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":2818.0,"proj2026":2858.85,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":4345.5,"proj2026":4408.49,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":4929.6,"proj2026":5001.06,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":3196.2,"proj2026":3242.53,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":3016.9,"proj2026":3060.63,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Luchita Surquillo","type":"La Lucha","prom_30d_25":2700.0,"prom_30d_26":3201.0,"yoy":0.1854,"real_ss25":34918.0,"proy_ss26":41391.0,"var_soles":6473.0,"prom_diario_ss":2957.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":2226.7,"proj2026":2639.47,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":981.7,"proj2026":1163.68,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":1528.3,"proj2026":1811.61,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":3284.3,"proj2026":3893.13,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":3461.2,"proj2026":4102.82,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":2624.21,"proj2026":3110.67,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":3582.2,"proj2026":4246.25,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":2299.6,"proj2026":2725.89,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":2060.8,"proj2026":2442.82,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":2437.1,"proj2026":2888.88,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":2836.5,"proj2026":3362.31,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":2409.7,"proj2026":2856.4,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":2573.04,"proj2026":3050.02,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":2612.8,"proj2026":3097.15,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"PORONGOCHE","type":"Otros","prom_30d_25":10205.0,"prom_30d_26":11641.0,"yoy":0.1407,"real_ss25":136476.0,"proy_ss26":155679.0,"var_soles":19203.0,"prom_diario_ss":11120.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":6973.8,"proj2026":7955.07,"fallback":false},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":6483.0,"proj2026":7395.21,"fallback":false},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":7373.9,"proj2026":8411.46,"fallback":false},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":8454.0,"proj2026":9643.54,"fallback":false},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":14456.7,"proj2026":16490.87,"fallback":false},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":16841.8,"proj2026":19211.57,"fallback":false},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":6000.9,"proj2026":6845.27,"fallback":false},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":7156.0,"proj2026":8162.9,"fallback":false},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":7124.2,"proj2026":8126.63,"fallback":false},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":7554.7,"proj2026":8617.7,"fallback":false},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":8828.3,"proj2026":10070.51,"fallback":false},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":16846.9,"proj2026":19217.39,"fallback":false},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":14840.8,"proj2026":16929.01,"fallback":false},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":7541.2,"proj2026":8602.3,"fallback":false}],"ss_flag":false,"ss_days":14},{"store":"Paco Yonque","type":"Otros","prom_30d_25":0.0,"prom_30d_26":65598.0,"yoy":1.0,"real_ss25":0.0,"proy_ss26":0.0,"var_soles":0.0,"prom_diario_ss":0.0,"daily":[{"date_2025":"2025-03-25","date_2026":"2026-03-25","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-26","date_2026":"2026-03-26","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-27","date_2026":"2026-03-27","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-28","date_2026":"2026-03-28","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-29","date_2026":"2026-03-29","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-30","date_2026":"2026-03-30","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-03-31","date_2026":"2026-03-31","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-01","date_2026":"2026-04-01","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-02","date_2026":"2026-04-02","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-03","date_2026":"2026-04-03","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-04","date_2026":"2026-04-04","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-05","date_2026":"2026-04-05","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-06","date_2026":"2026-04-06","ss2025":0.0,"proj2026":0.0,"fallback":true},{"date_2025":"2025-04-07","date_2026":"2026-04-07","ss2025":0.0,"proj2026":0.0,"fallback":true}],"ss_flag":true,"ss_days":0}],"proj_dates":["2026-03-25","2026-03-26","2026-03-27","2026-03-28","2026-03-29","2026-03-30","2026-03-31","2026-04-01","2026-04-02","2026-04-03","2026-04-04","2026-04-05","2026-04-06","2026-04-07"],"ss25_dates":["2025-03-25","2025-03-26","2025-03-27","2025-03-28","2025-03-29","2025-03-30","2025-03-31","2025-04-01","2025-04-02","2025-04-03","2025-04-04","2025-04-05","2025-04-06","2025-04-07"],"last_date":"2026-03-24","window_2026_start":"2026-02-23","window_2026_end":"2026-03-24","window_2025_start":"2025-02-23","window_2025_end":"2025-03-24"};
+    ALERTS_DATA={"last_date":"2026-03-24","next30_start":"2026-03-25","next30_end":"2026-04-23","same25_start":"2025-03-25","same25_end":"2025-04-23","w26_start":"2026-02-23","w26_end":"2026-03-24","total_v26":22565040.0,"total_v25":18674923.0,"total_t26":370067,"total_t25":344143,"yoy_30d":0.2083,"same25_v":17851736.0,"proj_30d":21570378.0,"daily_avg_26":752168.0,"daily_avg_25":622497.0,"wd_avg":18304.0,"we_avg":28411.0,"we_factor":1.552,"weekends_next30":8,"weekdays_next30":22,"ticket_26":63.2,"ticket_25":52.25,"ticket_yoy":0.2096,"daily_avg_same25":595058.0,"daily_max_same25":883175.0,"daily_max_date_same25":"2025-04-12","daily_min_same25":296413.0,"daily_min_date_same25":"2025-03-26","store_yoy":{"7 Sopas Angamos":0.233,"7 Sopas Canepa":0.0706,"7 Sopas Express - Megaplaza":-0.1186,"7 Sopas Lince":0.1437,"7 Sopas Mall SJL":0.1161,"7 Sopas Miraflores":0.1344,"7 Sopas PLN":0.0938,"7 Sopas Sta. Anita":0.0385,"7 Sopas Surco":0.2061,"7 Sopas Terrazas":0.4398,"7 Sopas Trujillo":0.2883,"Fuente de Soda":0.0546,"LA LUCHA AQP MERCADERES":0.0343,"LA LUCHA CAYMA":0.3893,"Lucha Bellavista":0.2526,"Lucha Canepa":0.3655,"Lucha Carbon SM":0.1044,"Lucha Centro Civico":1.0,"Lucha Diagonal":0.12,"Lucha Larco - Diez Canseco":1.0,"Lucha Larco 999":0.125,"Lucha Mall Trujillo":0.3617,"Lucha Megaplaza":0.0974,"Lucha Ovalo":0.2009,"Lucha PLN":0.1603,"Lucha PLS":0.1981,"Lucha Patio de Comida":0.3689,"Lucha Puruchuco":0.3176,"Lucha San Miguel":-0.0806,"Lucha Santa Anita":0.1843,"Lucha Villa":0.0598,"Lucha el Polo":0.138,"Lucha la Marina":0.3086,"Luchita Miraflores":0.0145,"Luchita Surquillo":0.1854,"PORONGOCHE":0.1407,"Paco Yonque":1.0},"worst5":[["7 Sopas Express - Megaplaza",-0.1186],["Lucha San Miguel",-0.0806]],"best5":[["LA LUCHA CAYMA",0.3893],["7 Sopas Terrazas",0.4398],["Lucha Centro Civico",1.0],["Lucha Larco - Diez Canseco",1.0],["Paco Yonque",1.0]],"type_yoy":{"7 Sopas":11.7,"La Lucha":12.6,"Otros":272.4},"store_type":{"7 Sopas Angamos":"7 Sopas","7 Sopas Canepa":"7 Sopas","7 Sopas Express - Megaplaza":"7 Sopas","7 Sopas Lince":"7 Sopas","7 Sopas Mall SJL":"7 Sopas","7 Sopas Miraflores":"7 Sopas","7 Sopas PLN":"7 Sopas","7 Sopas Sta. Anita":"7 Sopas","7 Sopas Surco":"7 Sopas","7 Sopas Terrazas":"7 Sopas","7 Sopas Trujillo":"7 Sopas","Fuente de Soda":"Otros","LA LUCHA AQP MERCADERES":"La Lucha","LA LUCHA CAYMA":"La Lucha","Lucha Bellavista":"La Lucha","Lucha Canepa":"La Lucha","Lucha Carbon SM":"La Lucha","Lucha Centro Civico":"La Lucha","Lucha Diagonal":"La Lucha","Lucha Larco - Diez Canseco":"La Lucha","Lucha Larco 999":"La Lucha","Lucha Mall Trujillo":"La Lucha","Lucha Megaplaza":"La Lucha","Lucha Ovalo":"La Lucha","Lucha PLN":"La Lucha","Lucha PLS":"La Lucha","Lucha Patio de Comida":"La Lucha","Lucha Puruchuco":"La Lucha","Lucha San Miguel":"La Lucha","Lucha Santa Anita":"La Lucha","Lucha Villa":"La Lucha","Lucha el Polo":"La Lucha","Lucha la Marina":"La Lucha","Luchita Miraflores":"La Lucha","Luchita Surquillo":"La Lucha","PORONGOCHE":"Otros","Paco Yonque":"Otros"},"daily_same25":{"2025-03-25":403500.0,"2025-03-26":296413.0,"2025-03-27":505873.0,"2025-03-28":603968.0,"2025-03-29":796036.0,"2025-03-30":707661.0,"2025-03-31":482718.0,"2025-04-01":462375.0,"2025-04-02":484572.0,"2025-04-03":465037.0,"2025-04-04":605409.0,"2025-04-05":779656.0,"2025-04-06":694010.0,"2025-04-07":425503.0,"2025-04-08":506678.0,"2025-04-09":557593.0,"2025-04-10":535009.0,"2025-04-11":663830.0,"2025-04-12":883175.0,"2025-04-13":786681.0,"2025-04-14":506852.0,"2025-04-15":552055.0,"2025-04-16":640265.0,"2025-04-17":777395.0,"2025-04-18":694432.0,"2025-04-19":822555.0,"2025-04-20":736106.0,"2025-04-21":475868.0,"2025-04-22":477018.0,"2025-04-23":523491.0}};
+    populateFilters();
+    applyF();
+    document.getElementById('lastUpdated').textContent='Datos cargados — hasta 2026-03-24';
+  }, 80);
+});
+</script>
+</body>
+</html>
